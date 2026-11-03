@@ -9,6 +9,3 @@ Compare the prices between different areas.
 Visualize price database as a map
 ## What is their skill level
 know how to open a website and have a targeted price range. 
-k-12 level
-with both hands, better without blind
-
