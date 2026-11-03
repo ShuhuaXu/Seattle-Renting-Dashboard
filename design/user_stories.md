@@ -1,7 +1,8 @@
 # User story
 
 ## Who is the user
-Anybody need to find a rent in Seattle, no matter for work, for study etc. 
+Anybody need to find a rent in Seattle,
+Person Appleno matter for work, for study etc. 
 ## What do they want to do with the tool
 Search? Comparion? personalize advice?
 Compare the prices between different areas.
