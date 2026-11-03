@@ -1,14 +1,10 @@
 # User story
 
 ## Who is the user
-Anybody need to find a rent in Seattle,
-Person Appleno matter for work, for study etc. 
 ## What do they want to do with the tool
-Search? Comparion? personalize advice?
-Compare the prices between different areas.
 ## What needs and desires do they want for the tool
-Visualize price database as a map
 ## What is their skill level
-know how to open a website and have a targeted price range. 
 
-Human user only
+# We need ~10 users
+
+Mike is an undergraduate student at the UW and needs to go to the campus every day. He does not have a car, so he wants to search for apartments near the school. He has limited budget, so he needs to compare prices between different areas. He will stay here for 4 years, so he also wants to 
