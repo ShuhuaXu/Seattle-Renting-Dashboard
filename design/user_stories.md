@@ -10,4 +10,5 @@ Compare the prices between different areas.
 Visualize price database as a map
 ## What is their skill level
 know how to open a website and have a targeted price range. 
+
 Human user only
