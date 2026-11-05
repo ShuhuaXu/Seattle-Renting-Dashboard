@@ -9,94 +9,35 @@
 Mrs.Apple, an employee work within Seattle downtown, needs commute to company 3 days/weeks. The company give him a long-term offer. He want to see which season to settle down is the best choice. He need to compare the house's age and price. He will check the historic price and see the trend predicition. He know how to use websites.
 
 
-Mike is an undergraduate student at the UW and needs to go to the campus every day. He does not have a car, so he wants to search for apartments near the school. He has limited budget, so he needs to compare prices between different areas. He will stay here for 4 years, so he also wants to 
+Mike is an undergraduate student at the UW and needs to go to the campus every day. He does not have a car, so he wants to search for apartments near the school. He has limited budget, so he needs to compare prices between different areas. He will stay here for 4 years, so he also wants to see the price trend for best options.
 
-### 1. Finding Affordable ZIP Codes
-**User:** A first-time renter moving to Seattle. **Goal:** Find ZIP codes with relatively low rental prices. **Needs:** An interactive map with clear price comparisons and affordable locations highlighted. **Skill level:** Beginner, with little experience using housing market data.
-
-### 2. Comparing Two ZIP Codes
-**User:** A renter deciding between two Seattle neighborhoods. **Goal:** Compare rental prices in two ZIP codes. **Needs:** A side-by-side comparison showing typical monthly rent and price differences. **Skill level:** Beginner, familiar with basic online search tools.
-
-### 3. Exploring Historical Rental Trends
-**User:** A Seattle resident considering moving to another area. **Goal:** Examine how rental prices have changed over the past several years. **Needs:** An interactive line chart showing monthly rental price trends. **Skill level:** Intermediate, comfortable reading charts.
-
-### 4. Searching by ZIP Code
-**User:** Someone who already knows a ZIP code they are interested in. **Goal:** Search for that ZIP code and view its rental market information. **Needs:** A simple search bar that quickly displays the selected location's rental data. **Skill level:** Beginner.
-
-### 5. Comparing Cities Around Seattle
-**User:** A professional relocating to the Seattle metropolitan area. **Goal:** Compare rental prices across Seattle, Bellevue, Redmond, Kirkland, and surrounding cities. **Needs:** Easy navigation between cities and ZIP codes, with consistent rental price measurements. **Skill level:** Beginner.
-
-### 6. Identifying Rapidly Increasing Rents
-**User:** A renter concerned about increasing housing costs. **Goal:** Identify ZIP codes experiencing the fastest rental price growth. **Needs:** A ranking of ZIP codes by year-over-year percentage changes. **Skill level:** Intermediate, understands percentages and trends.
-
-### 7. Finding Stable Rental Markets
-**User:** A renter planning to stay in the same area for several years. **Goal:** Find ZIP codes with relatively stable historical rental prices. **Needs:** Clear indicators of historical price fluctuations and growth. **Skill level:** Beginner to intermediate.
-
-### 8. Comparing Recent and Historical Prices
-**User:** A resident interested in changes in their local housing market. **Goal:** Compare current rental price estimates with those from previous years. **Needs:** A historical date selector and price difference calculations. **Skill level:** Beginner.
-
-### 9. Understanding Seasonal Rental Patterns
-**User:** A renter planning when to look for a new apartment. **Goal:** Investigate whether rental prices show seasonal patterns. **Needs:** Monthly historical charts that make recurring price changes easy to identify. **Skill level:** Intermediate.
-
-### 10. Filtering Locations by Rental Budget
-**User:** A student looking for housing in the Seattle area. **Goal:** Find ZIP codes whose typical rents fall within a specified monthly budget. **Needs:** A price filter that automatically highlights matching ZIP codes. **Skill level:** Beginner.
-
-### 11. Visualizing Rental Prices on a Map
-**User:** Someone unfamiliar with Seattle's geography. **Goal:** Understand where expensive and affordable rental areas are located. **Needs:** An interactive color-coded ZIP-code map with a clear legend. **Skill level:** Beginner.
-
-### 12. Comparing Multiple Locations
-**User:** A renter considering several potential neighborhoods. **Goal:** Compare the historical rental prices of three or more ZIP codes simultaneously. **Needs:** A multi-line chart with distinct colors and an interactive legend. **Skill level:** Intermediate.
-
-### 13. Finding the Most Expensive ZIP Codes
-**User:** A person interested in understanding Seattle's rental market. **Goal:** Identify ZIP codes with the highest typical rents. **Needs:** A sortable ranking of ZIP codes with their latest available rental estimates. **Skill level:** Beginner.
-
-### 14. Calculating Potential Rental Savings
-**User:** A renter considering relocating to reduce housing costs. **Goal:** Estimate the monthly and annual difference in typical rent between two ZIP codes. **Needs:** An easy-to-understand calculator showing potential cost differences, without implying guaranteed savings. **Skill level:** Beginner.
-
-### 15. Monitoring Recent Rental Price Changes
-**User:** A renter preparing for an upcoming apartment search. **Goal:** Check whether typical rental prices have recently increased or decreased in selected areas. **Needs:** Recent monthly changes and clear upward or downward trend indicators. **Skill level:** Beginner.
-
-### 16. Comparing ZIP Codes Within One City
-**User:** Someone who has decided to live in Seattle but is unsure which neighborhood to choose. **Goal:** Compare ZIP codes within Seattle without including surrounding cities. **Needs:** A city filter that focuses the map and charts on Seattle. **Skill level:** Beginner.
-
-### 17. Understanding Long-Term Rental Growth
-**User:** A renter interested in long-term housing costs. **Goal:** Calculate the percentage increase in typical rents over three or five years. **Needs:** A selectable time range and clearly displayed percentage changes. **Skill level:** Intermediate.
-
-### 18. Exploring Neighboring ZIP Codes
-**User:** A renter who has found an expensive area they like. **Goal:** Explore nearby ZIP codes to find potentially cheaper alternatives. **Needs:** A geographic map that allows easy selection and comparison of adjacent ZIP codes. **Skill level:** Beginner.
-
-### 19. Customizing the Time Range
-**User:** A user researching a particular period in the Seattle rental market. **Goal:** Select specific starting and ending dates for historical comparisons. **Needs:** An interactive date-range selector that updates the visualizations. **Skill level:** Intermediate.
-
-### 20. Understanding Rental Market Data
-**User:** Someone unfamiliar with real estate market statistics. **Goal:** Understand what Zillow's rental index represents. **Needs:** Simple explanations, tooltips, and clear distinctions between typical asking rents and actual apartment prices. **Skill level:** Beginner.
-
-### 21. Viewing Detailed Numerical Data
-**User:** A data analyst studying Seattle rental trends. **Goal:** Examine monthly rental estimates and calculate differences between locations. **Needs:** A searchable, sortable table containing ZIP codes, dates, rents, and percentage changes. **Skill level:** Advanced, experienced with spreadsheets and data analysis.
-
-### 22. Downloading Filtered Data
-**User:** A student conducting a housing market research project. **Goal:** Export rental data for selected ZIP codes and dates. **Needs:** A CSV download feature with clear data attribution and licensing guidance. **Skill level:** Intermediate, familiar with Excel or Python.
-
-### 23. Identifying Unusual Rental Price Changes
-**User:** A researcher interested in changes in local housing markets. **Goal:** Identify ZIP codes with unusually large rental price increases or decreases. **Needs:** Highlighted outliers and historical charts to investigate these changes. **Skill level:** Advanced, familiar with statistical analysis.
-
-### 24. Evaluating Data Reliability
-**User:** A researcher preparing a report on Seattle rental prices. **Goal:** Understand which ZIP codes have incomplete or missing historical observations. **Needs:** Data coverage indicators, source information, and transparent explanations of missing values. **Skill level:** Advanced, familiar with data quality assessment.
-
-### 25. Comparing Rent with Local Income
-**User:** A renter evaluating housing affordability. **Goal:** Compare typical rental costs with household income levels across ZIP codes. **Needs:** Rent-to-income ratios and affordability visualizations using additional Census data. **Skill level:** Beginner to intermediate.
-
-### 26. Comparing Rent and Public Transportation
-**User:** A commuter working in downtown Seattle. **Goal:** Find ZIP codes that balance rental affordability with access to public transportation. **Needs:** Rental price maps combined with transit stations and transportation accessibility information. **Skill level:** Beginner.
-
-### 27. Comparing Rent by Bedroom Count
-**User:** A family looking for a larger apartment. **Goal:** Compare rental prices for different bedroom counts across Seattle-area ZIP codes. **Needs:** Property-type or bedroom-count filters using suitable additional rental datasets. **Skill level:** Beginner.
-
-### 28. Predicting Future Rental Prices
-**User:** A data analyst interested in housing market forecasting. **Goal:** Estimate possible future rental price trends using historical observations. **Needs:** A forecasting model with predicted values, uncertainty ranges, and comparisons against actual historical data. **Skill level:** Advanced, familiar with statistics and machine learning.
-
-### 29. Building Personalized Location Rankings
-**User:** A renter with multiple housing priorities. **Goal:** Rank ZIP codes based on rental prices, historical stability, and potentially transportation accessibility. **Needs:** Adjustable preference weights and transparent explanations of how rankings are calculated. **Skill level:** Beginner to intermediate.
-
-### 30. Investigating Rental Affordability Inequality
-**User:** A housing policy researcher or community organization representative. **Goal:** Identify geographic differences in rent affordability across the Seattle metropolitan area. **Needs:** Combined rental and income datasets, geographic visualizations, and downloadable analytical summaries. **Skill level:** Advanced, experienced with interpreting demographic and economic data.
+1. Alice is a 19-year-old undergraduate student at the University of Washington with a monthly budget of $1,200. She does not own a car and needs to attend classes every day. She wants to compare rental prices across ZIP codes near campus. Since she plans to stay in Seattle for four years, she also wants to examine historical rental trends to find an affordable neighborhood with relatively stable prices.
+2. Bob is a 26-year-old PhD student at UW earning $3,000 per month. He expects to live in Seattle for at least five years and prefers to stay in the same apartment throughout his studies. He wants to compare historical rental prices for individual units and identify neighborhoods where rents have increased slowly to avoid frequent moves caused by unexpected rent increases.
+3. Charlie is a 23-year-old international master’s student with a monthly budget of $2,000. He recently arrived in Seattle and knows very little about the local housing market. He finds an apartment online but is unsure whether the advertised rent is reasonable. He wants to check the historical rental prices of that exact unit and compare them with similar apartments in nearby ZIP codes before signing a lease.
+4. Daisy is a 21-year-old undergraduate student with a monthly budget of $1,500. She is tired of paying high rent for a tiny studio apartment and is considering sharing a two-bedroom apartment with her best friend. She wants to compare the historical prices of studios, one-bedroom apartments, and two-bedroom apartments across different ZIP codes to determine whether living with a roommate would save money.
+5. Ethan is a 22-year-old summer research intern earning $2,500 per month. He has received a three-month internship offer in Seattle but discovers that summer rental prices seem unusually expensive. He wants to explore seasonal rental trends and compare how prices for the same apartment units change throughout the year to find a neighborhood with smaller seasonal price increases.
+6. Fiona is a 24-year-old software engineer earning $95,000 per year. She recently graduated and landed her first full-time job in downtown Seattle. She wants to move into her own apartment but does not want to spend too much of her salary on rent. She wants to compare rental prices across ZIP codes and check whether current apartment prices are higher than their historical averages.
+7. George is a 29-year-old marketing specialist earning $85,000 per year. He works in downtown Seattle only three days per week. Since he does not need to commute every day, he is considering moving farther away to save money. He wants to compare rental prices between downtown and suburban ZIP codes and examine long-term price trends to determine whether the savings justify a longer commute.
+8. Hannah is a 30-year-old remote developer earning $110,000 per year. She works entirely from home and wants to have a separate office instead of working from her kitchen table. She plans to upgrade from a one-bedroom to a two-bedroom apartment and wants to compare rental prices across ZIP codes to identify areas where larger apartments offer better value.
+9. Isaac is a 27-year-old graphic designer earning $72,000 per year. He currently lives with his parents and is in no rush to move out. He believes renting during certain months might be cheaper. He wants to examine the historical rental prices of the same apartment units across different seasons and determine which month typically offers the best deals.
+10. Jasmine is a 32-year-old financial analyst earning $120,000 per year. She has accepted a new job in Seattle and must relocate within three months. She has never lived in Washington and is unfamiliar with local rental prices. She wants to compare several ZIP codes, examine historical price trends, and identify apartments whose current asking rents are reasonable compared with previous listings.
+11. Kevin is a 31-year-old mechanical engineer with a household income of $145,000 per year. He and his wife are expecting their first child, and their current one-bedroom apartment is becoming too small. They want to compare two-bedroom rental prices across different ZIP codes and understand how the cost of larger apartments has changed over time. Their goal is to find a comfortable home they can afford for several years.
+12. Lily is a 38-year-old product manager with a household income of $160,000 per year. She has two children and wants to move to a neighborhood with good public schools. She has identified several suitable areas but notices significant differences in rental prices. She wants to compare three-bedroom apartment prices across ZIP codes and examine historical trends to estimate her family’s future housing expenses.
+13. Mason is a 35-year-old administrative assistant earning $48,000 per year. He is raising his daughter alone and needs a two-bedroom apartment within a strict monthly budget. He wants to compare affordable ZIP codes and identify neighborhoods where rental prices have remained relatively stable. He also wants to check whether specific apartments have experienced unusually large rent increases.
+14. Nora is a 40-year-old project manager with a household income of $180,000 per year. Her family has outgrown their current apartment, and she is considering moving into a three-bedroom unit. She cannot decide between a newly constructed apartment and an older building. She wants to compare rental prices based on building age and examine historical trends to determine whether newer apartments are worth the additional cost.
+15. Oliver is a 42-year-old healthcare administrator with a household income of $130,000 per year. He plans to remain in Seattle for at least ten years. He dislikes moving and wants to find a neighborhood where housing costs are relatively predictable. He wants to compare historical rental trends across ZIP codes and identify areas with lower rental price volatility.
+16. Penelope is a 24-year-old barista earning $35,000 per year. She works at a coffee shop and loves living in Seattle, but her paycheck makes renting difficult. She wants to identify ZIP codes with the lowest average rents and compare the historical prices of individual apartments. She hopes to find an affordable apartment without moving too far from work.
+17. Quentin is a 26-year-old delivery driver earning between $2,000 and $3,500 per month. He works for several delivery platforms, and his monthly income changes frequently. He needs an apartment with affordable and predictable housing costs. He wants to compare rental price fluctuations across ZIP codes and identify neighborhoods with historically stable rents.
+18. Ruby is a 34-year-old warehouse employee earning $45,000 per year. She recently immigrated to the United States and is renting an apartment independently for the first time. She finds an attractive listing but worries that the landlord may be asking too much. She wants to examine the exact unit’s rental history and compare its current price with similar apartments in the same ZIP code.
+19. Sebastian is a 68-year-old retired teacher receiving $3,200 per month in retirement income. He wants to move into a smaller apartment. Since he lives on a fixed income, he is particularly concerned about future rent increases. He wants to compare historical rental prices across ZIP codes and identify neighborhoods where rents have increased more slowly.
+20. Tina is a 41-year-old delivery driver earning $42,000 per year. She is rebuilding her savings after several financially difficult years. She wants to reduce her monthly rent without moving too far from her workplace. She wants to compare ZIP codes and search for apartments whose current asking prices are lower than their historical averages.
+21. Uma is a 36-year-old senior software engineer earning $230,000 per year. She enjoys modern apartments with rooftop lounges, fitness centers, and city views. Although she can afford a luxury apartment, she dislikes overpaying. She wants to compare the historical rental prices of specific luxury units and determine whether their current prices are competitive.
+22. Victor is a 45-year-old corporate executive earning $300,000 per year. He prefers newly constructed apartments with modern amenities and smart-home technology. However, he wonders whether newer buildings charge significantly more than older luxury properties. He wants to compare rental prices by building age and examine historical price differences between new and older apartments.
+23. Wendy is a 33-year-old business consultant with a household income of $280,000 per year. She and her husband are deciding whether to live in Downtown Seattle, Bellevue, or Redmond. They enjoy restaurants, shopping, and outdoor activities but also want good value for their money. They want to compare rental prices across ZIP codes and examine five-year historical trends to understand how different neighborhoods have changed.
+24. Xavier is a 28-year-old UX designer earning $78,000 per year. He has two golden retrievers and needs a pet-friendly apartment. He notices that apartments allowing large dogs can be expensive. He wants to compare rental prices for pet-friendly properties across ZIP codes and examine historical trends to understand whether the additional cost has increased over time.
+25. Yvonne is a 31-year-old registered nurse earning $92,000 per year. She works night shifts at a Seattle hospital and wants to live close enough to avoid a long commute after work. She is considering several nearby ZIP codes but is flexible about her moving date. She wants to compare historical rental prices and seasonal trends to identify the most affordable time to relocate.
+26. Zachary is a 39-year-old accountant earning $75,000 per year. He uses a wheelchair and needs an apartment with accessible entrances, elevators, and suitable interior layouts. Since accessible housing options are limited, he wants to compare prices across ZIP codes and examine historical rental prices for suitable units. He hopes to find an accessible apartment without paying significantly more than comparable properties.
+27. Amelia is a 44-year-old business consultant earning $105,000 per year. She recently divorced and wants to move into a smaller apartment. She is flexible about when to move and hopes to save money by choosing the right season. She wants to examine the historical rental prices of individual units and compare seasonal price patterns across ZIP codes.
+28. Benjamin is a 29-year-old mechanical engineer earning $98,000 per year. He has lived in the same apartment for two years. His landlord recently proposed increasing his monthly rent from $2,100 to $2,350. Before accepting the offer, he wants to examine the historical rental prices of his exact apartment unit and compare them with similar apartments in the same ZIP code. He hopes to use this information to negotiate a better renewal rate.
+29. Chloe is a 27-year-old UX designer earning $115,000 per year. She has been watching her dream apartment for several months, but the asking rent is slightly above her budget. She wants to track the listing price of that exact unit over time and receive notifications when the price drops. She also wants to compare its current price with previous years’ rental prices to determine whether a discount is genuinely attractive.
+30. Dylan is a 34-year-old data analyst earning $135,000 per year. His current lease expires in six months, and he is deciding whether to renew or move to another neighborhood. He wants to compare historical rental prices across ZIP codes and analyze seasonal trends for specific apartment units. He also wants to examine predicted rental prices for the next six months to determine whether moving later could save money.
