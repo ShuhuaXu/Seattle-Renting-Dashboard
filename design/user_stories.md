@@ -6,11 +6,6 @@
 ## What is their skill level
 # We need ~30 users
 
-Mrs.Apple, an employee work within Seattle downtown, needs commute to company 3 days/weeks. The company give him a long-term offer. He want to see which season to settle down is the best choice. He need to compare the house's age and price. He will check the historic price and see the trend predicition. He know how to use websites.
-
-
-Mike is an undergraduate student at the UW and needs to go to the campus every day. He does not have a car, so he wants to search for apartments near the school. He has limited budget, so he needs to compare prices between different areas. He will stay here for 4 years, so he also wants to see the price trend for best options.
-
 1. Alice is a 19-year-old undergraduate student at the University of Washington. She receives $1,200 per month from her family and needs to go to campus every day. Since she does not have a car, she wants to find an apartment near the university or public transportation. She needs to compare rental prices in different ZIP codes. She also plans to stay in Seattle for four years, so she wants to check historical rental prices and see how much they have changed.
 2. Bob is a 25-year-old PhD student at UW earning $3,000 per month. He expects to stay in Seattle for five years and does not want to move frequently. He wants to find an affordable apartment with relatively stable rent. He needs to compare historical rental prices across different ZIP codes and check how much the rent of the same apartment has increased over the past few years.
 3. Charlie is a 23-year-old international master’s student who just moved to Seattle. His family provides him with $2,000 per month for living expenses. He is unfamiliar with the local housing market and does not know whether the apartments he finds online are overpriced. He wants to compare current rental prices with historical prices for the same units and check the average rent in nearby ZIP codes before making a decision.
