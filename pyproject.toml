@@ -1,9 +1,11 @@
 [project]
-name = "seattle-rental-market-explorer"
+name = "seattle-renting-dashboard"
 dynamic = ["version"]
 authors = [
     {name="Jiwei Zheng", email="jzheng26@uw.edu"},
     {name="Jiahua Luo", email="jiahua25@uw.edu"},
+    {name="Shuhua Xu", email="shuhuaxu@uw.edu"},
+    {name="Xiyu Xie", email="xiyuxie@uw.edu"},
 ]
 description = "A data analysis and visualization tool for exploring rental prices and historical market trends across the Greater Seattle area."
 readme = "README.md"

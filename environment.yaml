@@ -1,21 +1,16 @@
-name: pyradiosky
+
+name: seattle-renting-dashboard
+
 channels:
-- conda-forge
+  - conda-forge
+
 dependencies:
-- astropy>=6.0
-- astropy-healpix>=1.0.2
-- astroquery>=0.4.8
-- h5py>=3.7
-- matplotlib
-- numpy>=1.23
-- coverage
-- pip
-- pre-commit
-- pypandoc
-- pytest-cov
-- pyuvdata>=3.2.3
-- scipy>=1.9
-- setuptools_scm>=8.1
-- sphinx
-- pip:
-- lunarsky>=1.0
+  - python=3.11
+  - numpy>=1.25
+  - pandas>=2.1
+  - matplotlib>=3.8
+  - plotly>=5.18
+  - jupyterlab
+  - ipykernel
+  - pip
+
