@@ -1,3 +1,5 @@
+# Seattle Renting Dashboard
+
 ## Contributors
 
 Shuhua Xu

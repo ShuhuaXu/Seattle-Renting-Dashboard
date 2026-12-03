@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Explore historical Zillow Observed Rent Index data across 126 Greater Seattle ZIP codes." />
-  <title>SoundRent — Greater Seattle Rental Market Explorer</title>
+  <title>Seattle Renting Dashboard</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><div><strong>sound<span>rent</span></strong><small>RENTAL INTELLIGENCE</small></div></div>
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><div><strong>Seattle Renting Dashboard</strong><small>RENTAL INTELLIGENCE</small></div></div>
       <div class="sidebar-divider"></div>
       <div class="sidebar-heading">WORKSPACE</div>
       <nav class="side-nav" aria-label="Main navigation">
@@ -37,7 +37,7 @@
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-crumb"><span>MARKET EXPLORER</span><span class="slash">/</span><strong>Greater Seattle</strong></div>
-        <div class="topbar-right"><button id="mobileFilterToggle" class="mobile-filter-btn" type="button">⚙ Filters</button><span class="topbar-data"><span class="status-indicator"></span> Zillow Research dataset</span><span class="topbar-avatar">SR</span></div>
+        <div class="topbar-right"><button id="mobileFilterToggle" class="mobile-filter-btn" type="button">⚙ Filters</button><span class="topbar-data"><span class="status-indicator"></span> Zillow Research dataset</span><span class="topbar-avatar">SRD</span></div>
       </header>
       <main id="overview">
         <div class="hero">
@@ -67,7 +67,7 @@
         </div>
         <section class="panel directory-panel" id="directory"><div class="panel-heading"><div><div class="tiny-label">EXPLORE THE DETAILS</div><h2>ZIP code directory</h2><p>Sort, search, and compare locations using the latest selected month.</p></div><div class="directory-tools"><input id="tableSearch" placeholder="Search ZIP or city..." aria-label="Search ZIP code directory"/><button id="downloadCsv" class="outline-btn">↓ Export filtered summary</button></div></div><div class="directory-table-wrap"><table class="directory-table"><thead><tr><th data-sort="zip">ZIP <span>↕</span></th><th data-sort="city">CITY <span>↕</span></th><th data-sort="county">COUNTY <span>↕</span></th><th data-sort="rent">ZORI / MO <span>↕</span></th><th data-sort="growth">12-MO CHANGE <span>↕</span></th><th>TREND</th><th></th></tr></thead><tbody id="tableBody"></tbody></table></div><div class="table-foot"><span id="tableCount"></span><span>Click a row to add it to your comparison</span></div></section>
         <section class="methodology" id="methodology"><div class="methodology-heading"><div class="tiny-label">BEHIND THE NUMBERS</div><h2>What this data can — and can't — tell you.</h2></div><div class="method-grid"><div class="method-item"><span class="method-number">01</span><h3>What is ZORI?</h3><p>Zillow Observed Rent Index is a smoothed, dollar-denominated measure of typical observed market asking rents, weighted to reflect the rental housing stock. It is <strong>not</strong> the rent of an available unit.</p></div><div class="method-item"><span class="method-number">02</span><h3>Which homes?</h3><p>This uploaded source file is the ZIP-level <strong>single-family residences and condos</strong> ZORI series. It is not the all-homes, apartment-only, or bedroom-specific index.</p></div><div class="method-item"><span class="method-number">03</span><h3>How was Seattle defined?</h3><p>We kept rows where Zillow's Metro field says <strong>Seattle-Tacoma-Bellevue, WA</strong> (King, Snohomish, and Pierce). Only locations present in the uploaded file are shown.</p></div><div class="method-item"><span class="method-number">04</span><h3>Reading comparisons</h3><p>Summary medians are calculated across available ZIP-level values, not Zillow's official metro ZORI. Annual changes require observations from the same month one year earlier. Missing observations are excluded.</p></div></div><div class="source-line">SOURCE: <a target="_blank" rel="noopener noreferrer" href="https://www.zillow.com/research/data/">Zillow Research — ZORI</a> · Data provided by Zillow Group · Imported from your Numbers workbook · Dataset not live</div></section>
-        <footer><span><strong>soundrent</strong> · A local Seattle rental research prototype</span><span>Independent project · Not affiliated with Zillow</span></footer>
+        <footer><span><strong>Seattle Renting Dashboard</strong> · A local Seattle rental research prototype</span><span>Independent project · Not affiliated with Zillow</span></footer>
       </main>
     </div>
   </div>

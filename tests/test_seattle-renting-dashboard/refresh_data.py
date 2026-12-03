@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh SoundRent with a newly downloaded Zillow CSV of the same ZORI series.
+"""Refresh Seattle Renting Dashboard with a newly downloaded Zillow CSV of the same ZORI series.
 
 Usage: python3 refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.csv
 Uses Python standard library only. Does not download data or scrape Zillow.

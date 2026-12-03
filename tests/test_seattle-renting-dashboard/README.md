@@ -1,4 +1,4 @@
-# SoundRent · Greater Seattle Rental Market Explorer
+# Seattle Renting Dashboard
 
 An interactive, **fully local** rental market dashboard using the ZIP-code-level Zillow Observed Rent Index data from the supplied Apple Numbers workbook.
 
