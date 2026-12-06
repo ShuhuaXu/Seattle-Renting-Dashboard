@@ -1,9 +1,13 @@
 import json
 import sys
+import os
 
 
 # search and import the data from main
-sys.path.insert(0, "src/seattle-renting-dashboard")
+tests_dir, filename = os.path.split(__file__)
+source_dir = os.path.join(tests_dir, "..", "src", "seattle-renting-dashboard")
+
+sys.path.insert(0, source_dir)
 import refresh_data
 sys.path.pop(0)
 
@@ -12,8 +16,15 @@ NAME = "Seattle snapshot sfrcondomfr.csv"
 HEADER = "RegionID,RegionName,State,City,Metro,CountyName,2026-01-31,2026-02-28\n"
 FIRST = '1,98103,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1500,1550\n'
 SECOND = '2,98105,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1800,\n'
+bad_row = 'bad,98103,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1500,1550\n'
 
+ """
+    Test that detecting file is forming correctly behind
 
+    author: DonaldUW
+    reviewer: Shuhuaxu
+    category: smoke test
+    """
 def test_smoke(tmp_path):
     source = tmp_path / NAME
     source.write_text(HEADER + FIRST, encoding="utf-8") #cooking test case
@@ -23,12 +34,18 @@ def test_smoke(tmp_path):
     data = tmp_path / "data"
     assert (data / "zori_seattle.json").is_file()
     assert (data / "zori_seattle.js").is_file()
-# smoke test
+
     text = (data / "zori_seattle.json").read_text(encoding="utf-8")
     result = json.loads(text)
     assert len(result["locations"]) > 0
 
+ """
+    Test that program is process the data that we need
 
+    author: DonaldUW
+    reviewer: Shuhuaxu
+    category: one shot test
+    """
 def test_one(tmp_path):
     source = tmp_path / NAME
     source.write_text(HEADER + FIRST, encoding="utf-8")
@@ -38,31 +55,38 @@ def test_one(tmp_path):
     text = (data / "zori_seattle.json").read_text(encoding="utf-8")
     result = json.loads(text)
     assert result["sourceFile"] == NAME
-#vierification
-
-def test_edge(tmp_path):
-    source = tmp_path / NAME
-    source.write_text(HEADER + FIRST, encoding="utf-8")
-    refresh_data.main(source, tmp_path)
-
-    data = tmp_path / "data"
-    json_file = data / "zori_seattle.json"
-    js_file = data / "zori_seattle.js"
-    assert '"98103"' in json_file.read_text(encoding="utf-8")
-    assert '"98103"' in js_file.read_text(encoding="utf-8")
-
-    source.write_text(HEADER + SECOND, encoding="utf-8")
-    refresh_data.main(source, tmp_path)
-    result = json.loads(json_file.read_text(encoding="utf-8"))
+    #vierification
+       
     locations = result["locations"]
     assert len(locations) == 1
-    assert locations[0]["zip"] == "98105"
-# to see if it will be replacing or not
-    js_text = js_file.read_text(encoding="utf-8")
-    assert '"98105"' in js_text
-    assert '"98103"' not in js_text
+    assert locations[0]["county"] == "King" #further confirmation
+    
+ """
+    Test that invaild input wont hurt our programme
 
+    author: DonaldUW
+    reviewer: Shuhuaxu
+    category: edge test
+    """
+def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric RegionID is rejected before output is written
+    source = tmp_path / NAME
+    source.write_text(HEADER + bad_row, encoding="utf-8")
 
+    try:
+        refresh_data.main(source, tmp_path)
+    except ValueError as error:
+        assert str(error) == "invalid literal for int() with base 10: 'bad'"
+    else:
+        raise AssertionError("Expected a ValueError for an invalid RegionID")
+
+    assert not (tmp_path / "data").exists()
+ """
+    Test that indicating no matter what kind of vaild data input, output will follow the same rules
+
+    author: DonaldUW
+    reviewer: Shuhuaxu
+    category: pattern test
+    """
 def test_pattern(tmp_path):
     samples = [FIRST, SECOND, FIRST + SECOND]
     for number in range(3):
