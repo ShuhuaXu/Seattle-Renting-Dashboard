@@ -28,7 +28,7 @@ def get_rent_trend(data, zip_code, months=12):
         if location["zip"] == zip_code:
             dates = data["dates"][-months:]
             rents = location["rents"][-months:]
-            return list(zip(dates, rents, strict=True))
+            return list(zip(dates, rents))
 
     raise KeyError(f"ZIP code {zip_code} was not found")
 
@@ -45,7 +45,7 @@ def index_rent_trend(trend):
     ]
 
 
-def plot_rent_trend(trend, zip_code, *, indexed=False):
+def plot_rent_trend(trend, zip_code, indexed=False):
     """Return a Plotly figure with gaps where rent observations are missing."""
     if indexed:
         trend = index_rent_trend(trend)
@@ -69,7 +69,7 @@ def plot_rent_trend(trend, zip_code, *, indexed=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser()
     parser.add_argument("zip_code", help="Five-digit ZIP code, e.g. 98105")
     parser.add_argument("--months", type=int, default=12)
     parser.add_argument("--output", type=Path, default=Path("rent_trend.html"))
@@ -77,11 +77,8 @@ def main():
     args = parser.parse_args()
 
     data = load_rent_data()
-    try:
-        trend = get_rent_trend(data, args.zip_code, args.months)
-        figure = plot_rent_trend(trend, args.zip_code, indexed=args.indexed)
-    except (KeyError, ValueError) as error:
-        parser.error(error.args[0])
+    trend = get_rent_trend(data, args.zip_code, args.months)
+    figure = plot_rent_trend(trend, args.zip_code, indexed=args.indexed)
 
     figure.write_html(args.output)
     print(f"Saved {args.output}")
