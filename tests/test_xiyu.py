@@ -68,15 +68,22 @@ def test_rounding_county_and_sort_one_shot(tmp_path):
     """
     # Check rounding to 2 decimals, " County" removal, and city sorting.
     rows = [
-        make_row(zip_code="98402", city="Tacoma", aug="1800", sep="1850"),
+        make_row(zip_code="98402", city="Tacoma", aug="1800.929", sep="1850"),
         make_row(zip_code="98101", city="Seattle", aug="2000.456", sep="2050"),
     ]
     result, payload = run_refresh(tmp_path, rows)
     assert result.returncode == 0, result.stderr
-    first = payload["locations"][0]
-    assert first["city"] == "Seattle"      # Seattle sorts before Tacoma
-    assert first["county"] == "King"       # " County" suffix removed
-    assert first["rents"] == [2000.46, 2050.0]
+
+    assert [loc["city"] for loc in payload["locations"]] == [
+    "Seattle", "Tacoma"
+    ]
+    assert [loc["rents"] for loc in payload["locations"]] == [
+        [2000.46, 2050.0],
+        [1800.93, 1850.0],
+    ]
+
+    # " County" suffix removed for both
+    assert [loc["county"] for loc in payload["locations"]] == ["King", "King"]
 
 
 def test_invalid_input_rejected_edge(tmp_path):
@@ -104,8 +111,16 @@ def test_short_zip_padded_and_js_matches_json_pattern(tmp_path):
     rows = [make_row(zip_code="501"), make_row(zip_code="98105")]
     result, payload = run_refresh(tmp_path, rows)
     assert result.returncode == 0, result.stderr
+
+    returned_zips = {loc["zip"] for loc in payload["locations"]}
+    assert "00501" in returned_zips
+    assert "98105" in returned_zips
+    assert len(payload["locations"]) == 2
+
     for loc in payload["locations"]:
         assert len(loc["zip"]) == 5 and loc["zip"].isdigit()
+
+
     js = (tmp_path / "data" / "zori_seattle.js").read_text(encoding="utf-8")
     assert js.startswith("window.ZORI_DATA = ")
     assert json.loads(js[len("window.ZORI_DATA = "):-2]) == payload
