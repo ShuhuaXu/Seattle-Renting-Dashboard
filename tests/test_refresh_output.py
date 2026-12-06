@@ -18,6 +18,7 @@ FIRST = '1,98103,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1500,1550\
 SECOND = '2,98105,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1800,\n'
 bad_row = 'bad,98103,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1500,1550\n'
 
+def test_smoke(tmp_path): 
  """
     Test that detecting file is forming correctly behind
 
@@ -25,7 +26,6 @@ bad_row = 'bad,98103,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1500,1
     reviewer: Shuhuaxu
     category: smoke test
     """
-def test_smoke(tmp_path):
     source = tmp_path / NAME
     source.write_text(HEADER + FIRST, encoding="utf-8") #cooking test case
 
@@ -39,6 +39,8 @@ def test_smoke(tmp_path):
     result = json.loads(text)
     assert len(result["locations"]) > 0
 
+def test_one(tmp_path):
+ 
  """
     Test that program is process the data that we need
 
@@ -46,7 +48,6 @@ def test_smoke(tmp_path):
     reviewer: Shuhuaxu
     category: one shot test
     """
-def test_one(tmp_path):
     source = tmp_path / NAME
     source.write_text(HEADER + FIRST, encoding="utf-8")
     refresh_data.main(source, tmp_path)
@@ -61,33 +62,35 @@ def test_one(tmp_path):
     assert len(locations) == 1
     assert locations[0]["county"] == "King" #further confirmation
     
- """
+
+def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric RegionID is rejected before output is written
+  """
     Test that invaild input wont hurt our programme
 
     author: DonaldUW
     reviewer: Shuhuaxu
     category: edge test
     """
-def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric RegionID is rejected before output is written
     source = tmp_path / NAME
     source.write_text(HEADER + bad_row, encoding="utf-8")
 
     try:
-        refresh_data.main(source, tmp_path)
-    except ValueError as error:
+        refresh_data.main(source, tmp_path)  #make sure only error can make correct output
+    except ValueError as error:  #pass or not pass
         assert str(error) == "invalid literal for int() with base 10: 'bad'"
     else:
         raise AssertionError("Expected a ValueError for an invalid RegionID")
 
-    assert not (tmp_path / "data").exists()
- """
-    Test that indicating no matter what kind of vaild data input, output will follow the same rules
+    assert not (tmp_path / "data").exists()  # iditrnify is incorrect
+
+def test_pattern(tmp_path):
+  """
+    Test that indicating no matter what kind of vaild data input, output will follow the same rules that not only the UI update but also js update
 
     author: DonaldUW
     reviewer: Shuhuaxu
     category: pattern test
     """
-def test_pattern(tmp_path):
     samples = [FIRST, SECOND, FIRST + SECOND]
     for number in range(3):
         folder = tmp_path / str(number)
