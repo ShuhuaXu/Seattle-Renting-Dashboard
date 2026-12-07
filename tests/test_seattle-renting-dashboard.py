@@ -53,7 +53,7 @@ def run_refresh(tmp_path, rows):
 def test_zipcode_cities(tmp_path):
     """
     author: jzhengnb 
-    reviewer:  
+    reviewer: flora3330
     category: smoke test
     """
     # Check that valid CSV rows produce ZIP data and a summary.
@@ -72,7 +72,7 @@ def test_zipcode_cities(tmp_path):
 def test_rent_values(tmp_path):
     """
     author: jzhengnb
-    reviewer: 
+    reviewer: flora3330
     category: one-shot test
     """
     # Check that known rent values and dates are preserved.
@@ -88,7 +88,7 @@ def test_rent_values(tmp_path):
 def test_missing_month(tmp_path):
     """
     author: jzhengnb 
-    reviewer: 
+    reviewer: flora3330
     category: edge test
     """
     # Check that a missing month's rent stays None instead of zero.
@@ -106,20 +106,31 @@ def test_missing_month(tmp_path):
         ("10001", "New York", "NY", "New York, NY", False),
         ("97201", "Portland", "OR", "Portland, OR", False),
         ("98004", "Bellevue", "OR", METRO, False),
+        ("98A05", "Seattle", "WA", METRO, False),  # Invalid ZIP
     ],
 )
 def test_only_seattle(
     tmp_path, zip_code, city, state, metro, should_keep
 ):
     """
-    author: jzhengnb 
-    reviewer: 
+    author: jzhengnb
+    reviewer: flora3330
     category: pattern test
     """
-    # Check that only Washington ZIP codes in the Seattle metro are kept.
-    rows = [make_row(), make_row(zip_code, city=city, state=state, metro=metro)]
+    # Check that only valid Washington zipcodes in the Seattle metro are kept.
+    rows = [
+        make_row(),
+        make_row(zip_code, city=city, state=state, metro=metro)
+    ]
+
     result, payload = run_refresh(tmp_path, rows)
+
     assert result.returncode == 0, result.stderr
+
     returned_zips = {item["zip"] for item in payload["locations"]}
-    assert "98105" in returned_zips  # valid baseline always included
+
+    assert "98105" in returned_zips
     assert (zip_code in returned_zips) is should_keep
+
+    # Check that invalid records are excluded entirely
+    assert len(payload["locations"]) == (2 if should_keep else 1)
