@@ -19,7 +19,7 @@ SECOND = '2,98105,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1800,\n'
 bad_row = 'bad,98103,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1500,1550\n'
 
 def test_smoke(tmp_path): 
- """
+    """
     Test that detecting file is forming correctly behind
 
     author: DonaldUW
@@ -41,7 +41,7 @@ def test_smoke(tmp_path):
 
 def test_one(tmp_path):
  
- """
+    """
     Test that program is process the data that we need
 
     author: DonaldUW
@@ -64,7 +64,7 @@ def test_one(tmp_path):
     
 
 def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric RegionID is rejected before output is written
-  """
+    """
     Test that invaild input wont hurt our programme
 
     author: DonaldUW
@@ -84,7 +84,7 @@ def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric Re
     assert not (tmp_path / "data").exists()  # iditrnify is incorrect
 
 def test_pattern(tmp_path):
-  """
+    """
     Test that indicating no matter what kind of vaild data input, output will follow the same rules that not only the UI update but also js update
 
     author: DonaldUW
