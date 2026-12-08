@@ -16,6 +16,7 @@ Open [the local dashboard](http://127.0.0.1:8501). The project’s application s
 
 - On the first visit, choose a ZIP and maximum monthly rent, or skip. **Search preferences** opens the form again. Saved preferences are encoded in the local URL so a refresh can restore them.
 - Search for a ZIP or city, then filter by maximum rent, county, or data month. Click a Census area on the map to inspect it. The results also offer a ZIP picker for adding areas to your comparison.
+- **Basemap** defaults to **Automatic (OpenStreetMap)**. Online tiles appear when available, and the bundled local map fills in where they cannot load. Select **Offline** to use only local map files.
 - **Compare trends** supports up to four ZIPs and three metrics: typical rent, annual change, and indexed rent. **ZIP directory** lets you search the filtered records and export them as CSV.
 
 ## Data

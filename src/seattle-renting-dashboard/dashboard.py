@@ -5,9 +5,11 @@ import gzip
 import io
 import json
 import math
+import os
 from datetime import date
 from pathlib import Path
 from statistics import median
+from urllib.request import Request, urlopen
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -18,6 +20,8 @@ from rent_trend import DATA_PATH, index_rent_trend, load_rent_data
 BOUNDARIES = DATA_PATH.with_name("zcta_seattle.geojson")
 BASEMAP = DATA_PATH.with_name("seattle_basemap.geojson.gz")
 CENSUS_URL = "https://www.census.gov/programs-surveys/geography/guidance/geo-areas/zctas.html"
+OSM_URL = "https://www.openstreetmap.org/copyright"
+OSM_TILES = os.environ.get("SEATTLE_OSM_TILES", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 DEFAULT_VIEW = (47.48, -122.19)
 
 
@@ -36,8 +40,27 @@ def load_basemap(path, modified):
         return json.load(source)
 
 
-def basemap_style(basemap):
+@st.cache_data(ttl=30, show_spinner=False)
+def osm_available(tile_url, latitude, longitude, zoom):
+    """Check a tile at the map center without downloading the image."""
+    scale = 2 ** zoom
+    x = int((longitude + 180) / 360 * scale)
+    y = int((1 - math.asinh(math.tan(math.radians(latitude))) / math.pi) / 2 * scale)
+    request = Request(
+        tile_url.format(z=zoom, x=x, y=y),
+        headers={"User-Agent": "SeattleRentingDashboard (+https://github.com/ShuhuaXu/Seattle-Renting-Dashboard)"},
+        method="HEAD",
+    )
+    try:
+        with urlopen(request, timeout=1.5) as response:
+            return response.headers.get_content_type() == "image/png"
+    except OSError:
+        return False
+
+
+def basemap_style(basemap, online):
     source = "seattle-tiger"
+    sources = {source: {"type": "geojson", "data": basemap}}
     line_layers = [
         ("local", "#c9c5bb", 10.2, [10.2, 0.45, 14, 1.2]),
         ("arterial", "#d1aa75", 7, [7, 0.45, 13, 2.0]),
@@ -61,9 +84,16 @@ def basemap_style(basemap):
                 "line-width": ["interpolate", ["linear"], ["zoom"], *widths],
             },
         })
+    if online:
+        # Successful tiles cover the local map. Missing tiles leave it visible.
+        sources["osm"] = {
+            "type": "raster", "tiles": [OSM_TILES], "tileSize": 256, "maxzoom": 19,
+            "attribution": f'<a href="{OSM_URL}">© OpenStreetMap contributors</a>',
+        }
+        layers.append({"id": "osm", "type": "raster", "source": "osm"})
     return {
         "version": 8,
-        "sources": {source: {"type": "geojson", "data": basemap}},
+        "sources": sources,
         "layers": layers,
     }
 
@@ -103,13 +133,14 @@ def rent_band(rent, matches):
     return 4
 
 
-def make_map(features, locations, matches, centers, month, selected_zip, basemap):
+def make_map(features, locations, matches, centers, month, selected_zip, style):
     zips = [feature["properties"]["zip"] for feature in features
             if feature["properties"]["zip"] in locations]
     latitude, longitude = centers.get(selected_zip, DEFAULT_VIEW)
     colors = ["#e0e6e9", "#c5e5f4", "#80bde0", "#3987b9", "#18547d"]
     chart = go.Figure(go.Choroplethmap(
         geojson={"type": "FeatureCollection", "features": features},
+        below="",
         featureidkey="properties.zip",
         locations=zips,
         z=[rent_band(locations[zip_code]["rents"][month], zip_code in matches) for zip_code in zips],
@@ -125,7 +156,7 @@ def make_map(features, locations, matches, centers, month, selected_zip, basemap
     ))
     chart.update_layout(
         map={
-            "style": basemap_style(basemap),
+            "style": style,
             "center": {"lat": latitude, "lon": longitude},
             "zoom": 10.5 if selected_zip in centers else 8.25,
             "uirevision": selected_zip or "greater-seattle",
@@ -298,7 +329,16 @@ def show_rental_map(features, locations, centers, matches, dates, month, sort, b
     focus = st.session_state.focused_zip
     map_column, list_column = st.columns([1.85, 1])
     with map_column:
-        chart = make_map(features, locations, {row["zip"] for row in matches}, centers, month, focus, basemap)
+        basemap_choice = st.radio(
+            "Basemap", ["Automatic (OpenStreetMap)", "Offline"], horizontal=True, key="basemap_choice",
+        )
+        automatic = basemap_choice == "Automatic (OpenStreetMap)"
+        latitude, longitude = centers.get(focus, DEFAULT_VIEW)
+        online = automatic and osm_available(OSM_TILES, latitude, longitude, 11 if focus in centers else 9)
+        if automatic and not online:
+            st.caption("OpenStreetMap is unavailable. Showing the offline map.")
+        style = basemap_style(basemap, online)
+        chart = make_map(features, locations, {row["zip"] for row in matches}, centers, month, focus, style)
         st.plotly_chart(
             chart, key="rent_map", on_select=lambda: choose_on_map(locations),
             selection_mode="points", theme=None,
@@ -307,7 +347,7 @@ def show_rental_map(features, locations, centers, matches, dates, month, sort, b
         )
         st.caption("Lighter blue: under $2,000 · Darkest blue: $3,000+ · Gray: outside filters or no data")
         st.caption(f"[2020 U.S. Census ZCTA boundaries]({CENSUS_URL}) · Approximate postal areas")
-        st.caption("Street and water outlines: U.S. Census Bureau TIGER/Line 2025. Zoom in to see local streets.")
+        st.caption("Local roads and water: U.S. Census Bureau TIGER/Line 2025. Zoom in to see local streets.")
     with list_column:
         st.subheader(f"{len(matches)} matching ZIP codes")
         st.caption(month_label(dates[month]))
