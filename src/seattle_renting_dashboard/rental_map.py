@@ -6,6 +6,8 @@ import math
 import os
 from urllib.request import Request, urlopen
 
+# Load pandas before Plotly looks it up lazily during a Streamlit rerun.
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -201,7 +203,7 @@ def show_rental_map(features, locations, centers, matches, dates, month, basemap
         else:
             matches = sorted(matches, key=lambda item: item["rents"][month], reverse=chosen_sort == "Highest rent")
         if matches:
-            st.dataframe(directory_rows(matches, month), hide_index=True, height=250,
+            st.dataframe(pd.DataFrame(directory_rows(matches, month)), hide_index=True, height=250,
                          column_order=["ZIP", "City", "Typical monthly rent"],
                          column_config={"Typical monthly rent": st.column_config.NumberColumn(format="dollar")})
         else:
