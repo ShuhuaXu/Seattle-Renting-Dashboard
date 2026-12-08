@@ -14,13 +14,15 @@ METRO='Seattle-Tacoma-Bellevue, WA'
 ROOT=pathlib.Path(__file__).resolve().parent
 
 
-def main():
+def main(source=None, root=None):
     ap=argparse.ArgumentParser(description='Update local Greater Seattle ZORI subset from the matching Zillow CSV.')
     ap.add_argument('source',type=pathlib.Path)
-    args=ap.parse_args()
-    if 'sfrcondomfr' not in args.source.name.lower():
+    if source is None:
+        source = ap.parse_args().source
+    source = pathlib.Path(source)
+    if 'sfrcondomfr' not in source.name.lower():
         ap.error('Expected a matching ZIP-level single-family / condo ZORI series CSV (sfrcondomfr).')
-    with args.source.open(newline='',encoding='utf-8-sig') as f:
+    with source.open(newline='',encoding='utf-8-sig') as f:
         reader=csv.DictReader(f)
         names=reader.fieldnames or []
         required=['RegionID','RegionName','State','City','Metro','CountyName']
@@ -46,13 +48,15 @@ def main():
     payload={
         'title':'Greater Seattle ZIP-level Zillow Observed Rent Index',
         'metric':'ZORI — single-family residence and condominium rental series (smoothed, monthly)',
-        'sourceFile':args.source.name,
+        'sourceFile':source.name,
         'sourceUrl':'https://www.zillow.com/research/data/',
         'scope':f'ZIP codes whose Zillow Metro field is {METRO}',
         'dates':dates,
         'locations':items
     }
-    out=ROOT/'data'
+    if root is None:
+        root = ROOT
+    out = pathlib.Path(root) / 'data'
     out.mkdir(exist_ok=True)
     txt=json.dumps(payload,separators=(',',':'))
     (out/'zori_seattle.json').write_text(txt,encoding='utf-8')
