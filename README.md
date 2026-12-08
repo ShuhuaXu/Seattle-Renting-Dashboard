@@ -26,7 +26,14 @@ Run the dashboard command from the repository root. The library example uses the
 python -m streamlit run src/seattle_renting_dashboard/dashboard.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Open [the dashboard at localhost:8501](http://localhost:8501/). Select one or more ZIP codes, such as **98103** and **98004**, and enter a monthly budget. The results list each selected ZIP's months at or below budget over the 12 months ending at **Map month**, which defaults to the latest data. Sort those results by city, month, ZIP, or rent. Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
+Open [the dashboard at localhost:8501](http://localhost:8501/). Select one or more ZIP codes, such as **98103** and **98004**, and enter a monthly budget. 
+
+<p align="center">
+  <img src="./images/step1.png" alt="dashboard step1" width="500">
+</p>
+
+
+The results list each selected ZIP's months at or below budget over the 12 months ending at **Map month**, which defaults to the latest data. Sort those results by city, month, ZIP, or rent. Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
 
 For a standalone library example, use the bundled rent snapshot to retrieve the latest 12 months for ZIP 98103 and build a Plotly chart:
 
@@ -99,7 +106,7 @@ python -m pytest
 | --- | --- |
 | Shuhua Xu | Set up the project structure, contributed to user stories, and developed the rent trend functions and tests. |
 | Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, and contributed data-refresh tests and CI fixes. |
-| Jiwei Zheng | Developed the initial web dashboard, updated the use cases and other design documents, and contributed tests and environment configuration. |
+| Jiwei Zheng | Developed the initial web dashboard with interactive map design, rent trend, and output cvs for visualization, updated the use cases and other design documents, and contributed tests and environment configuration. |
 | Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent data refresh workflow. |
 
 ## Use of generative AI
