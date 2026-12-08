@@ -21,7 +21,8 @@ Open [the local dashboard](http://127.0.0.1:8501). The project’s application s
 ## Data
 
 - `data/zori_seattle.json` is the bundled ZIP-level rent data from [Zillow Research](https://www.zillow.com/research/data/). It covers single-family homes and condos across King, Pierce, and Snohomish counties. Values describe typical area rents and do not indicate rental availability.
-- `data/zcta_seattle.geojson` is a standalone file with 126 approximate postal areas, simplified from the [U.S. Census Bureau’s 2020 ZCTA layer](https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84). The map combines this file with the bundled rent JSON and uses a blank Plotly background. It works offline after the Python dependencies are installed and the local server is running.
+- `data/zcta_seattle.geojson` is a standalone file with 126 approximate postal areas, simplified from the [U.S. Census Bureau’s 2020 ZCTA layer](https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84).
+- `data/seattle_basemap.geojson.gz` contains highways, arterial roads, named local streets, and water for King, Pierce, and Snohomish counties. The app reads this compressed GeoJSON directly. After dependencies are installed, the map runs offline without a tile server or API key.
 - Missing rent observations are excluded from the budget results and shown as gaps in the time series.
 
 ## Refresh rents
@@ -33,5 +34,16 @@ python src/seattle-renting-dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcon
 ```
 
 This updates the JSON dataset. Restart or rerun the dashboard to see the refreshed data. Update the bundled Census layer separately if new ZIP codes need to be mapped.
+
+## Rebuild the offline basemap
+
+Download the three county archives with FIPS codes `53033`, `53053`, and `53061` from each U.S. Census Bureau 2025 TIGER/Line directory: [roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/) and [area hydrography](https://www2.census.gov/geo/tiger/TIGER2025/AREAWATER/). Then run from the repository root:
+
+```bash
+python -m pip install pyshp shapely
+python scripts/build_seattle_basemap.py /path/to/downloaded/archives
+```
+
+These packages are only needed to regenerate the asset. The builder clips and simplifies the geographic features for display; it does not download or cache map tiles.
 
 Independent research project. Not affiliated with Zillow.

@@ -1,6 +1,7 @@
 """Explore and compare Greater Seattle rents with Streamlit."""
 
 import csv
+import gzip
 import io
 import json
 import math
@@ -15,6 +16,7 @@ from rent_trend import DATA_PATH, index_rent_trend, load_rent_data
 
 
 BOUNDARIES = DATA_PATH.with_name("zcta_seattle.geojson")
+BASEMAP = DATA_PATH.with_name("seattle_basemap.geojson.gz")
 CENSUS_URL = "https://www.census.gov/programs-surveys/geography/guidance/geo-areas/zctas.html"
 DEFAULT_VIEW = (47.48, -122.19)
 
@@ -25,6 +27,45 @@ def load_files(rent_path, boundaries_path, modified):
     data = load_rent_data(rent_path)
     boundaries = json.loads(Path(boundaries_path).read_text(encoding="utf-8"))
     return data, boundaries["features"]
+
+
+@st.cache_resource
+def load_basemap(path, modified):
+    """Read the bundled roads and water, without fetching map tiles."""
+    with gzip.open(path, "rt", encoding="utf-8") as source:
+        return json.load(source)
+
+
+def basemap_style(basemap):
+    source = "seattle-tiger"
+    line_layers = [
+        ("local", "#c9c5bb", 10.2, [10.2, 0.45, 14, 1.2]),
+        ("arterial", "#d1aa75", 7, [7, 0.45, 13, 2.0]),
+        ("highway", "#be8453", 6, [6, 0.65, 13, 2.6]),
+    ]
+    layers = [
+        {"id": "land", "type": "background", "paint": {"background-color": "#f5f4ee"}},
+        {
+            "id": "water", "type": "fill", "source": source,
+            "filter": ["==", ["get", "kind"], "water"],
+            "paint": {"fill-color": "#a9cddd", "fill-outline-color": "#8bb5c7"},
+        },
+    ]
+    for kind, color, min_zoom, widths in line_layers:
+        layers.append({
+            "id": kind, "type": "line", "source": source, "minzoom": min_zoom,
+            "filter": ["==", ["get", "kind"], kind],
+            "layout": {"line-cap": "round", "line-join": "round"},
+            "paint": {
+                "line-color": color,
+                "line-width": ["interpolate", ["linear"], ["zoom"], *widths],
+            },
+        })
+    return {
+        "version": 8,
+        "sources": {source: {"type": "geojson", "data": basemap}},
+        "layers": layers,
+    }
 
 
 def month_label(value):
@@ -62,7 +103,7 @@ def rent_band(rent, matches):
     return 4
 
 
-def make_map(features, locations, matches, centers, month, selected_zip):
+def make_map(features, locations, matches, centers, month, selected_zip, basemap):
     zips = [feature["properties"]["zip"] for feature in features
             if feature["properties"]["zip"] in locations]
     latitude, longitude = centers.get(selected_zip, DEFAULT_VIEW)
@@ -75,6 +116,7 @@ def make_map(features, locations, matches, centers, month, selected_zip):
         zmin=0, zmax=4,
         colorscale=[[index / 4, color] for index, color in enumerate(colors)],
         showscale=False,
+        marker_opacity=0.58,
         marker_line_color=["#092d48" if zip_code == selected_zip else "#6a8da3" for zip_code in zips],
         marker_line_width=[3 if zip_code == selected_zip else 1 for zip_code in zips],
         customdata=[[zip_code, locations[zip_code]["city"], dollars(locations[zip_code]["rents"][month])]
@@ -83,7 +125,7 @@ def make_map(features, locations, matches, centers, month, selected_zip):
     ))
     chart.update_layout(
         map={
-            "style": "white-bg",
+            "style": basemap_style(basemap),
             "center": {"lat": latitude, "lon": longitude},
             "zoom": 10.5 if selected_zip in centers else 8.25,
             "uirevision": selected_zip or "greater-seattle",
@@ -252,11 +294,11 @@ def add_comparison(zip_code):
         st.toast(f"Added {zip_code} to Compare trends")
 
 
-def show_rental_map(features, locations, centers, matches, dates, month, sort):
+def show_rental_map(features, locations, centers, matches, dates, month, sort, basemap):
     focus = st.session_state.focused_zip
     map_column, list_column = st.columns([1.85, 1])
     with map_column:
-        chart = make_map(features, locations, {row["zip"] for row in matches}, centers, month, focus)
+        chart = make_map(features, locations, {row["zip"] for row in matches}, centers, month, focus, basemap)
         st.plotly_chart(
             chart, key="rent_map", on_select=lambda: choose_on_map(locations),
             selection_mode="points", theme=None,
@@ -265,6 +307,7 @@ def show_rental_map(features, locations, centers, matches, dates, month, sort):
         )
         st.caption("Lighter blue: under $2,000 · Darkest blue: $3,000+ · Gray: outside filters or no data")
         st.caption(f"[2020 U.S. Census ZCTA boundaries]({CENSUS_URL}) · Approximate postal areas")
+        st.caption("Street and water outlines: U.S. Census Bureau TIGER/Line 2025. Zoom in to see local streets.")
     with list_column:
         st.subheader(f"{len(matches)} matching ZIP codes")
         st.caption(month_label(dates[month]))
@@ -306,6 +349,7 @@ def main():
     try:
         modified = (DATA_PATH.stat().st_mtime_ns, BOUNDARIES.stat().st_mtime_ns)
         data, features = load_files(str(DATA_PATH), str(BOUNDARIES), modified)
+        basemap = load_basemap(str(BASEMAP), BASEMAP.stat().st_mtime_ns)
     except (OSError, ValueError, KeyError) as error:
         st.error(f"Could not load the dashboard data: {error}")
         st.stop()
@@ -354,7 +398,7 @@ def main():
             sort.insert(0, "Nearby")
         elif st.session_state.result_sort == "Nearby":
             st.session_state.result_sort = "Lowest rent"
-        show_rental_map(features, locations, centers, matches, dates, month, sort)
+        show_rental_map(features, locations, centers, matches, dates, month, sort, basemap)
     with trends_tab:
         chosen = st.multiselect("Compare up to four ZIP codes", sorted(locations), key="comparison", max_selections=4,
                                 format_func=lambda code: f"{code} · {locations[code]['city']}")
