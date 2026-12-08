@@ -60,8 +60,6 @@ def main(source=None, root=None):
     out.mkdir(exist_ok=True)
     txt=json.dumps(payload,separators=(',',':'))
     (out/'zori_seattle.json').write_text(txt,encoding='utf-8')
-    (out/'zori_seattle.js').write_text('window.ZORI_DATA = '+txt+';\n',encoding='utf-8')
     print(f'Updated {len(items)} ZIP codes, {len(dates)} monthly periods ({dates[0]} to {dates[-1]}).')
-    print('If you also distribute a standalone HTML version, regenerate it from the updated JS data file.')
 
 if __name__=='__main__':main()

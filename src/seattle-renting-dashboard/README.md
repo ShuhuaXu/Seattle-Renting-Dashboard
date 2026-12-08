@@ -1,62 +1,37 @@
 # Seattle Renting Dashboard
 
-An interactive, **fully local** rental market dashboard using the ZIP-code-level Zillow Observed Rent Index data from the supplied Apple Numbers workbook.
+A Streamlit application for exploring typical monthly rents in Greater Seattle using the ZIP-level Zillow Observed Rent Index.
 
-## Launch
+## Run locally
 
-1. Download and **extract the entire ZIP project folder**.
-2. Open **`index.html`** in Chrome, Safari, Firefox, or Edge. No install, Python, server, API key, or internet connection is required.
-3. Use the left-hand filters to choose King, Snohomish, or Pierce County; a city; a month; and a typical-rent budget. You can explore ZIP tiles and search the directory.
-4. Add up to four ZIP codes to the trend chart. Switch between **rent**, **annual rent change**, and **indexed growth**; change the time range.
-5. Click **Export filtered summary** to save a CSV of the visible monthly snapshot.
-
-If your browser blocks local file loading, you can also start a server in this folder:
+From the repository root, create or update the Conda environment, then start Streamlit:
 
 ```bash
-python3 -m http.server 8000
+conda env update -f environment.yaml
+conda activate seattle-renting-dashboard
+python -m streamlit run src/seattle-renting-dashboard/dashboard.py --server.address 127.0.0.1
 ```
 
-Then visit `http://localhost:8000`.
+Open [the local dashboard](http://127.0.0.1:8501). The project’s application source is Python; Streamlit and its chart libraries provide the browser interface.
 
-## What's inside
+- On the first visit, choose a ZIP and maximum monthly rent, or skip. **Search preferences** opens the form again. Saved preferences are encoded in the local URL so a refresh can restore them.
+- Search for a ZIP or city, then filter by maximum rent, county, or data month. Click a Census area on the map to inspect it. The results also offer a ZIP picker for adding areas to your comparison.
+- **Compare trends** supports up to four ZIPs and three metrics: typical rent, annual change, and indexed rent. **ZIP directory** lets you search the filtered records and export them as CSV.
 
-- `index.html` — dashboard layout and components
-- `styles.css` — visual styling, desktop and mobile layouts
-- `app.js` — filtering, charting, metric calculations, comparison and export logic, all vanilla JavaScript
-- `data/zori_seattle.js` — embedded local dataset (loaded as a script to work even with `file://`)
-- `data/zori_seattle.json` — equivalent JSON data for future development
-- `refresh_data.py` — optional standard-library script to update with a new Zillow CSV of the **same** ZORI series
+## Data
 
-## Data and definitions
+- `data/zori_seattle.json` is the bundled ZIP-level rent data from [Zillow Research](https://www.zillow.com/research/data/). It covers single-family homes and condos across King, Pierce, and Snohomish counties. Values describe typical area rents and do not indicate rental availability.
+- `data/zcta_seattle.geojson` is a standalone file with 126 approximate postal areas, simplified from the [U.S. Census Bureau’s 2020 ZCTA layer](https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84). The map combines this file with the bundled rent JSON and uses a blank Plotly background. It works offline after the Python dependencies are installed and the local server is running.
+- Missing rent observations are excluded from the budget results and shown as gaps in the time series.
 
-- **Source:** Zillow Research, [Housing Data](https://www.zillow.com/research/data/), data provided by Zillow Group
-- **Uploaded file:** `Zip_zori_uc_sfrcondomfr_sm_month.numbers`
-- **Measure:** monthly, smoothed Zillow Observed Rent Index (ZORI); **single-family residences and condominiums**. This series should **not** be labeled “average rent” or “rent for all homes.” It is not a current listing database.
-- **Filtering:** rows where the Zillow source column `Metro` equals `Seattle-Tacoma-Bellevue, WA` and `State` is `WA`. This corresponds to available ZIP-level observations within King, Snohomish, and Pierce counties.
-- **Availability:** 126 ZIP codes with rent data (54 city labels); 141 monthly dates from January 2015 to September 2026.
-- **Snapshot:** ZIP-level ZORI for the month selected. For the same month one year earlier, annual change is `(ZORI_t / ZORI_(t-12) − 1) × 100`.
-- **Comparison median:** median of **the filtered ZIP-level values**, not the official metro-wide ZORI and not weighted by ZIP population or number of rental units.
-- **Price spread:** difference in ZIP-level ZORI, **not** savings guaranteed for any apartment.
-- **Monthly budget:** filters areas by ZIP-level typical rent; does not mean rentals at that price are necessarily available.
-- **ZIP tile heatmap:** cells are organized by county and ZIP number for browsing, **not** a geographic map.
-- **Missing data:** absent observations are omitted from summaries and charts and never represented as zero.
+## Refresh rents
 
-## Updating from a new Zillow CSV
-
-When a new version of the same **ZIP-level, single-family/condo, smoothed monthly ZORI** CSV is downloaded from Zillow Research, run:
+Download the matching Zillow ZIP-level single-family/condo monthly series and run:
 
 ```bash
-python3 refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.csv
+python src/seattle-renting-dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.csv
 ```
 
-This rewrites the local dataset files. Reopen the browser page. The one-file HTML snapshot does **not** update automatically.
+This updates the JSON dataset. Restart or rerun the dashboard to see the refreshed data. Update the bundled Census layer separately if new ZIP codes need to be mapped.
 
-## Future possibilities
-
-True geographic ZIP polygons / map, market change decomposition, multi-city mode, transit and affordability overlays, bedroom-specific rental data, property-level amenities and upfront charges. These need additional verified datasets.
-
-## Data usage
-
-This is an independent analytical prototype made from the user's uploaded Zillow Research data. Attribute Zillow Research if you publish your figures or derivatives, review Zillow's latest [data use terms](https://www.zillow.com/research/data/), and confirm whether sharing the embedded/redistributed data is permitted before publishing this repository publicly. The dashboard works offline but does not update automatically.
-
-_Not affiliated with or endorsed by Zillow Group._
+Independent research project. Not affiliated with Zillow.

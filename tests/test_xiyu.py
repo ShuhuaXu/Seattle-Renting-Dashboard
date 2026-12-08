@@ -46,18 +46,18 @@ def run_refresh(tmp_path, rows):
 
 
 #tests
-# Check that both the .json and .js output files are created
-def test_output_files_created_smoke(tmp_path):
+# Check that refresh creates the JSON consumed by the Python dashboard.
+def test_json_created_smoke(tmp_path):
     """
     author: flora3330
     reviewer: jzhengnb
     category: smoke test
     """
 
-    result, _ = run_refresh(tmp_path, [make_row()])
+    result, payload = run_refresh(tmp_path, [make_row()])
     assert result.returncode == 0, result.stderr
-    assert (tmp_path / "data" / "zori_seattle.json").exists()
-    assert (tmp_path / "data" / "zori_seattle.js").exists()
+    assert (tmp_path / "data" / "zori_seattle.json").is_file()
+    assert payload["locations"]
 
 
 def test_rounding_county_and_sort_one_shot(tmp_path):
@@ -101,13 +101,13 @@ def test_invalid_input_rejected_edge(tmp_path):
     assert payload is None
 
 
-def test_short_zip_padded_and_js_matches_json_pattern(tmp_path):
+def test_short_zip_padded_pattern(tmp_path):
     """
     author: flora3330
     reviewer: jzhengnb
     category: pattern test
     """
-    # Check that every ZIP is 5 digits and the .js file mirrors the .json file.
+    # Check that every ZIP is 5 digits, including a ZIP with leading zeros.
     rows = [make_row(zip_code="501"), make_row(zip_code="98105")]
     result, payload = run_refresh(tmp_path, rows)
     assert result.returncode == 0, result.stderr
@@ -119,8 +119,3 @@ def test_short_zip_padded_and_js_matches_json_pattern(tmp_path):
 
     for loc in payload["locations"]:
         assert len(loc["zip"]) == 5 and loc["zip"].isdigit()
-
-
-    js = (tmp_path / "data" / "zori_seattle.js").read_text(encoding="utf-8")
-    assert js.startswith("window.ZORI_DATA = ")
-    assert json.loads(js[len("window.ZORI_DATA = "):-2]) == payload

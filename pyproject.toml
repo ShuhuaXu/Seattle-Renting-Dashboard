@@ -14,7 +14,8 @@ dependencies = [
     "numpy>=1.25",
     "pandas>=2.1",
     "matplotlib>=3.8",
-    "plotly>=5.18",
+    "plotly>=6.0",
+    "streamlit>=1.68,<2",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",

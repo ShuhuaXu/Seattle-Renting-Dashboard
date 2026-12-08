@@ -20,7 +20,7 @@ bad_row = 'bad,98103,WA,Seattle,"Seattle-Tacoma-Bellevue, WA",King County,1500,1
 
 def test_smoke(tmp_path): 
     """
-    Test that detecting file is forming correctly behind
+    Check that a valid CSV creates the rent data the Python dashboard loads.
 
     author: DonaldUW
     reviewer: Shuhuaxu
@@ -33,7 +33,6 @@ def test_smoke(tmp_path):
 
     data = tmp_path / "data"
     assert (data / "zori_seattle.json").is_file()
-    assert (data / "zori_seattle.js").is_file()
 
     text = (data / "zori_seattle.json").read_text(encoding="utf-8")
     result = json.loads(text)
@@ -85,13 +84,18 @@ def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric Re
 
 def test_pattern(tmp_path):
     """
-    Test that indicating no matter what kind of vaild data input, output will follow the same rules that not only the UI update but also js update
+    Check that ZIP codes and monthly rents stay paired across three inputs.
 
     author: DonaldUW
     reviewer: Shuhuaxu
     category: pattern test
     """
     samples = [FIRST, SECOND, FIRST + SECOND]
+    expected = [
+        {"98103": [1500.0, 1550.0]},
+        {"98105": [1800.0, None]},
+        {"98103": [1500.0, 1550.0], "98105": [1800.0, None]},
+    ]
     for number in range(3):
         folder = tmp_path / str(number)
         folder.mkdir()
@@ -101,6 +105,9 @@ def test_pattern(tmp_path):
 
         data = folder / "data"
         json_text = (data / "zori_seattle.json").read_text(encoding="utf-8")
-        js_text = (data / "zori_seattle.js").read_text(encoding="utf-8")
-        expected = "window.ZORI_DATA = " + json_text + ";"
-        assert js_text.strip() == expected
+        result = json.loads(json_text)
+        rents_by_zip = {}
+        for location in result["locations"]:
+            rents_by_zip[location["zip"]] = location["rents"]
+        assert len(result["locations"]) == len(expected[number])
+        assert rents_by_zip == expected[number]
