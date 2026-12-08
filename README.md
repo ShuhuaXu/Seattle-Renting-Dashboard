@@ -23,7 +23,7 @@ Run the examples below from the repository root. They use the scripts in `src/` 
 ## Quick start
 
 ```bash
-python -m streamlit run src/seattle-renting-dashboard/dashboard.py --server.address 127.0.0.1 --server.port 8501
+python -m streamlit run src/dashboard.py --server.address 127.0.0.1 --server.port 8501
 ```
 
 Open [the dashboard at localhost:8501](http://localhost:8501/). Skip the initial preferences form or enter a preferred ZIP code and budget. To compare typical rents in Seattle and Bellevue, open **Compare trends** and select **98103** and **98004**. The monthly comparison shows the rent difference relative to the lowest selected ZIP and its annualized equivalent. Set a trend start month and use **Data month** for the end month to see period growth, ranked by ZIP, and monthly volatility.
@@ -31,7 +31,7 @@ Open [the dashboard at localhost:8501](http://localhost:8501/). Skip the initial
 For a standalone library example, use the bundled rent snapshot to retrieve the latest 12 months for ZIP 98103 and build a Plotly chart:
 
 ```bash
-PYTHONPATH=src/seattle-renting-dashboard python - <<'PY'
+PYTHONPATH=src python - <<'PY'
 from rent_trend import get_rent_trend, load_rent_data, plot_rent_trend
 
 trend = get_rent_trend(load_rent_data(), "98103", months=12)
@@ -58,27 +58,27 @@ To regenerate the files, start from the repository root:
 1. Download the matching Zillow ZIP-level single-family/condo monthly series. Convert it to the dashboard's rent JSON.
 
    ```bash
-   python src/seattle-renting-dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.csv
+   python src/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.csv
    ```
 
    The included JSON was generated from the archived Apple Numbers workbook. To reproduce that snapshot when you have the original workbook, install the optional reader and pass the workbook to the same converter.
 
    ```bash
    python -m pip install numbers-parser
-   python src/seattle-renting-dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.numbers
+   python src/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.numbers
    ```
 
 2. Generate matching ZIP geometry from the Census service. This step requires an internet connection.
 
    ```bash
-   python src/seattle-renting-dashboard/build_zcta_boundaries.py
+   python src/build_zcta_boundaries.py
    ```
 
 3. Download the 2025 road and area hydrography archives for county FIPS codes `53033`, `53053`, and `53061` into one folder. The builder uses those six archives and the ZIP boundaries from step 2.
 
    ```bash
    python -m pip install "pyshp>=2.3" "shapely>=2"
-   python src/seattle-renting-dashboard/build_seattle_basemap.py /path/to/downloaded/archives
+   python src/build_seattle_basemap.py /path/to/downloaded/archives
    ```
 
 ## Team contributions

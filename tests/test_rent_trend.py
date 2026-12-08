@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT / "src" / "seattle-renting-dashboard"))
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from rent_trend import get_rent_trend, index_rent_trend, plot_rent_trend
 
 def test_trend_plotting():

@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT / "src" / "seattle-renting-dashboard"))
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 import build_zcta_boundaries as boundaries
 from refresh_data import convert_rents, METRO, REQUIRED_FIELDS, RentSourceError

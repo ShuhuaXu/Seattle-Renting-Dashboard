@@ -5,7 +5,7 @@ import os
 
 # search and import the data from main
 tests_dir, filename = os.path.split(__file__)
-source_dir = os.path.join(tests_dir, "..", "src", "seattle-renting-dashboard")
+source_dir = os.path.join(tests_dir, "..", "src")
 
 sys.path.insert(0, source_dir)
 import refresh_data

@@ -9,7 +9,7 @@ from statistics import pstdev
 import plotly.graph_objects as go
 
 # Local ZIP-level Zillow Research ZORI output from refresh_data.py.
-DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "zori_seattle.json"
+DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "zori_seattle.json"
 
 
 # Format month and rent labels shared by the dashboard views.
