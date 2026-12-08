@@ -6,19 +6,17 @@ import math
 import os
 from urllib.request import Request, urlopen
 
-# Load pandas before Plotly looks it up lazily during a Streamlit rerun.
-import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from seattle_renting_dashboard.rent_trend import add_comparison, dollars, month_label
-from seattle_renting_dashboard.zip_directory import directory_rows
+from seattle_renting_dashboard.rent_trend import dollars
 
 # ZIP boundaries and offline roads/water come from Census. Optional live tiles come from OpenStreetMap.
 CENSUS_URL = "https://www.census.gov/programs-surveys/geography/guidance/geo-areas/zctas.html"
 OSM_URL = "https://www.openstreetmap.org/copyright"
 OSM_TILES = os.environ.get("SEATTLE_OSM_TILES", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 DEFAULT_VIEW = (47.48, -122.19)
+RENT_COLORS = ["#e0e6e9", "#c5e5f4", "#80bde0", "#3987b9", "#18547d"]
 
 
 @st.cache_resource
@@ -111,34 +109,48 @@ def rent_band(rent, matches):
     return 4
 
 
-def make_map(features, locations, matches, centers, month, selected_zip, style):
+def map_view(centers, focused_zip, search_zips):
+    """Fit the searched ZIPs until the user focuses one on the map."""
+    if focused_zip in centers:
+        return (*centers[focused_zip], 10.5)
+    points = [centers[code] for code in search_zips if code in centers]
+    if not points:
+        return (*DEFAULT_VIEW, 8.25)
+    latitudes, longitudes = zip(*points)
+    south, north = min(latitudes), max(latitudes)
+    west, east = min(longitudes), max(longitudes)
+    span = max((north - south) * 1.5, east - west, 0.08)
+    return ((south + north) / 2, (west + east) / 2, min(10.5, math.log2(110 / span)))
+
+
+def make_map(features, locations, visible_zips, view, selected_zip, style, search_zips, *, month):
     """Build the Plotly map with ZIP fills and a highlighted selection."""
     zips = [feature["properties"]["zip"] for feature in features
             if feature["properties"]["zip"] in locations]
-    latitude, longitude = centers.get(selected_zip, DEFAULT_VIEW)
-    colors = ["#e0e6e9", "#c5e5f4", "#80bde0", "#3987b9", "#18547d"]
+    latitude, longitude, zoom = view
+    highlighted = {selected_zip} if selected_zip else set(search_zips)
+    rents = [locations[code]["rents"][month] if code in visible_zips else None for code in zips]
     chart = go.Figure(go.Choroplethmap(
         geojson={"type": "FeatureCollection", "features": features},
         below="",
         featureidkey="properties.zip",
         locations=zips,
-        z=[rent_band(locations[zip_code]["rents"][month], zip_code in matches) for zip_code in zips],
+        z=[rent_band(rent, rent is not None) for rent in rents],
         zmin=0, zmax=4,
-        colorscale=[[index / 4, color] for index, color in enumerate(colors)],
+        colorscale=[[index / 4, color] for index, color in enumerate(RENT_COLORS)],
         showscale=False,
         marker_opacity=0.58,
-        marker_line_color=["#092d48" if zip_code == selected_zip else "#6a8da3" for zip_code in zips],
-        marker_line_width=[3 if zip_code == selected_zip else 1 for zip_code in zips],
-        customdata=[[zip_code, locations[zip_code]["city"], dollars(locations[zip_code]["rents"][month])]
-                    for zip_code in zips],
-        hovertemplate="<b>%{customdata[0]} · %{customdata[1]}</b><br>Typical monthly rent: %{customdata[2]}<extra></extra>",
+        marker_line_color=["#092d48" if code in highlighted else "#6a8da3" for code in zips],
+        marker_line_width=[3 if code in highlighted else 1 for code in zips],
+        customdata=[[code, locations[code]["city"], dollars(rent)] for code, rent in zip(zips, rents)],
+        hovertemplate="<b>%{customdata[0]} · %{customdata[1]}</b><br>Typical rent: %{customdata[2]}<extra></extra>",
     ))
     chart.update_layout(
         map={
             "style": style,
             "center": {"lat": latitude, "lon": longitude},
-            "zoom": 10.5 if selected_zip in centers else 8.25,
-            "uirevision": selected_zip or "greater-seattle",
+            "zoom": zoom,
+            "uirevision": selected_zip or ",".join(search_zips) or "greater-seattle",
         },
         height=480,
         margin={"l": 0, "r": 0, "t": 0, "b": 0},
@@ -150,7 +162,7 @@ def make_map(features, locations, matches, centers, month, selected_zip, style):
 
 # Streamlit interaction and the matching-ZIP panel.
 def choose_on_map(locations):
-    """Focus the ZIP selected on the map and sort nearby results first."""
+    """Focus the ZIP selected on the map."""
     points = st.session_state.rent_map.selection.points
     if not points:
         return
@@ -159,69 +171,25 @@ def choose_on_map(locations):
         zip_code = points[-1]["customdata"][0]
     if zip_code in locations:
         st.session_state.focused_zip = zip_code
-        st.session_state.result_sort = "Nearby"
 
 
-def show_rental_map(features, locations, centers, matches, dates, month, basemap):
-    """Render the interactive map, matching ZIPs, and comparison picker."""
+def show_rental_map(features, locations, centers, visible_zips, month, basemap, search_zips):
+    """Render the map and its basemap control."""
     focus = st.session_state.focused_zip
-    sort = ["Lowest rent", "Highest rent"]
-    if focus in centers:
-        sort.insert(0, "Nearby")
-    elif st.session_state.result_sort == "Nearby":
-        st.session_state.result_sort = "Lowest rent"
-    map_column, list_column = st.columns([1.85, 1])
-    with map_column:
-        basemap_choice = st.radio(
-            "Basemap", ["Automatic (OpenStreetMap)", "Offline"], horizontal=True, key="basemap_choice",
-        )
-        automatic = basemap_choice == "Automatic (OpenStreetMap)"
-        latitude, longitude = centers.get(focus, DEFAULT_VIEW)
-        online = automatic and osm_available(OSM_TILES, latitude, longitude, 11 if focus in centers else 9)
-        if automatic and not online:
-            st.caption("OpenStreetMap is unavailable. Showing the offline map.")
-        style = basemap_style(basemap, online)
-        chart = make_map(features, locations, {row["zip"] for row in matches}, centers, month, focus, style)
-        st.plotly_chart(
-            chart, key="rent_map", on_select=lambda: choose_on_map(locations),
-            selection_mode="points", theme=None,
-            alt="Map of Greater Seattle ZIP Code Tabulation Areas shaded by typical monthly rent",
-            config={"displaylogo": False, "scrollZoom": False, "showLink": False},
-        )
-        st.caption("Lighter blue: under $2,000 · Darkest blue: $3,000+ · Gray: outside filters or no data")
-        st.caption(f"[2020 U.S. Census ZCTA boundaries]({CENSUS_URL}) · Approximate postal areas")
-        st.caption("Local roads and water: U.S. Census Bureau TIGER/Line 2025. Zoom in to see local streets.")
-    with list_column:
-        st.subheader(f"{len(matches)} matching ZIP codes")
-        st.caption(month_label(dates[month]))
-        chosen_sort = st.selectbox("Sort results", sort, key="result_sort")
-        if chosen_sort == "Nearby" and focus in centers:
-            latitude, longitude = centers[focus]
-            matches = sorted(matches, key=lambda item: math.dist(
-                (latitude, longitude), centers.get(item["zip"], (math.inf, math.inf))
-            ))
-        else:
-            matches = sorted(matches, key=lambda item: item["rents"][month], reverse=chosen_sort == "Highest rent")
-        if matches:
-            st.dataframe(pd.DataFrame(directory_rows(matches, month)), hide_index=True, height=250,
-                         column_order=["ZIP", "City", "Typical monthly rent"],
-                         column_config={"Typical monthly rent": st.column_config.NumberColumn(format="dollar")})
-        else:
-            st.info("No matching ZIP codes. Try a higher budget or a wider area.")
-        if focus in locations:
-            selected = locations[focus]
-            rent = selected["rents"][month]
-            st.metric(f"{focus} · {selected['city']}", dollars(rent))
-            if st.session_state.budget is not None and rent is not None and rent > st.session_state.budget:
-                st.caption("Typical rent is above your budget.")
-        candidates = [item["zip"] for item in matches]
-        if focus and focus not in candidates:
-            candidates.insert(0, focus)
-        if candidates:
-            choice = st.selectbox("ZIP to compare", candidates, index=candidates.index(focus) if focus in candidates else 0,
-                                  format_func=lambda code: f"{code} · {locations[code]['city']}")
-            label = "In comparison" if choice in st.session_state.comparison else "Add ZIP to comparison"
-            full = len(st.session_state.comparison) >= 4
-            st.button(label, on_click=add_comparison, args=(choice,), disabled=full or choice in st.session_state.comparison)
-            if full:
-                st.caption("Remove a ZIP in Compare trends to add another.")
+    offline = st.toggle("Offline map", key="offline_map")
+    view = map_view(centers, focus, search_zips)
+    latitude, longitude, zoom = view
+    online = not offline and osm_available(OSM_TILES, latitude, longitude, round(zoom + 1))
+    style = basemap_style(basemap, online)
+    chart = make_map(features, locations, visible_zips, view, focus, style, search_zips, month=month)
+    st.plotly_chart(
+        chart, key="rent_map", on_select=lambda: choose_on_map(locations),
+        selection_mode="points", theme=None,
+        alt="Greater Seattle ZIP codes shaded by typical monthly rent",
+        config={"displaylogo": False, "scrollZoom": False, "showLink": False},
+    )
+    labels = ["No rent shown", "Under $2k", "$2k–$2.5k", "$2.5k–$3k", "$3k+"]
+    with st.container(horizontal=True, gap="small"):
+        for color, label in zip(RENT_COLORS, labels):
+            st.markdown(f'<span style="color:{color}">■</span> {label}', unsafe_allow_html=True)
+    st.caption(f"[2020 U.S. Census ZIP boundaries]({CENSUS_URL}) · U.S. Census TIGER/Line streets and water")

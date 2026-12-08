@@ -10,7 +10,13 @@ from seattle_renting_dashboard.rent_trend import (
     period_statistics,
     snapshot_comparison,
 )
-from seattle_renting_dashboard.zip_directory import csv_for, observation_rows
+from seattle_renting_dashboard.rental_map import DEFAULT_VIEW, make_map
+from seattle_renting_dashboard.zip_directory import (
+    budget_months,
+    csv_for,
+    observation_rows,
+    sorted_budget_rows,
+)
 
 
 @pytest.fixture
@@ -24,6 +30,45 @@ def locations():
 
 
 DATES = ["2025-01-31", "2025-02-28", "2025-03-31"]
+
+
+def test_map_uses_selected_month_without_budget(locations):
+    """Browsing without a budget uses the selected month's values and missing data."""
+    features = [{"properties": {"zip": code}} for code in locations]
+    chart = make_map(
+        features, locations, set(locations), (*DEFAULT_VIEW, 8.25), "", "white-bg",
+        [], month=1,
+    )
+    assert list(chart.data[0].z) == [1, 0, 0]
+    assert [row[2] for row in chart.data[0].customdata] == ["$1,100", "No data", "No data"]
+
+
+@pytest.mark.parametrize(("order", "column", "expected"), [
+    ("City · A to Z", "City", ["Bellevue", "Bellevue", "Seattle", "Seattle", "Seattle"]),
+    ("City · Z to A", "City", ["Seattle", "Seattle", "Seattle", "Bellevue", "Bellevue"]),
+    ("ZIP code · low to high", "ZIP", ["98004", "98004", "98103", "98103", "98103"]),
+    ("Time · newest first", "Month", [DATES[2], DATES[2], DATES[1], DATES[0], DATES[0]]),
+    ("Rent · low to high", "Rent", [1000, 1000, 1100, 1320, 1500]),
+])
+def test_budget_order_sorts_matching_months(locations, order, column, expected):
+    selected = [locations["98103"], locations["98004"]]
+    fits = budget_months(selected, DATES, 2, 1500)
+    assert [row[column] for row in sorted_budget_rows(selected, fits, order)] == expected
+
+
+def test_budget_checks_a_year_for_each_zip():
+    """Count exact-budget rents and omit missing, over-budget, and older months."""
+    dates = ["2024-12-01", *(f"2025-{month:02}-01" for month in range(1, 13))]
+    locations = [
+        {"zip": "98103", "rents": [900, 1000, None, *([1001] * 9), 1100]},
+        {"zip": "98004", "rents": [*([1100] * 12), 950]},
+        {"zip": "98105", "rents": [None] * 13},
+    ]
+    assert budget_months(locations, dates, 12, 1000) == {
+        "98103": [("2025-01-01", 1000)],
+        "98004": [("2025-12-01", 950)],
+        "98105": [],
+    }
 
 
 def test_snapshot_comparison_uses_lowest_available_rent(locations):

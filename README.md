@@ -26,7 +26,7 @@ Run the dashboard command from the repository root. The library example uses the
 python -m streamlit run src/seattle_renting_dashboard/dashboard.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Open [the dashboard at localhost:8501](http://localhost:8501/). Skip the initial preferences form or enter a preferred ZIP code and budget. To compare typical rents in Seattle and Bellevue, open **Compare trends** and select **98103** and **98004**. The monthly comparison shows the rent difference relative to the lowest selected ZIP and its annualized equivalent. Set a trend start month and use **Data month** for the end month to see period growth, ranked by ZIP, and monthly volatility.
+Open [the dashboard at localhost:8501](http://localhost:8501/). Select one or more ZIP codes, such as **98103** and **98004**, and enter a monthly budget. The results list each selected ZIP's months at or below budget over the 12 months ending at **Map month**, which defaults to the latest data. Sort those results by city, month, ZIP, or rent. Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
 
 For a standalone library example, use the bundled rent snapshot to retrieve the latest 12 months for ZIP 98103 and build a Plotly chart:
 
@@ -43,9 +43,9 @@ The examples use the processed files already in the repository. No separate data
 
 ## Dashboard features
 
-- **Rent map** supports ZIP and city search, county and budget filters, and selection from an interactive map. It uses OpenStreetMap tiles when available or the bundled offline map.
-- **Compare trends** supports up to four ZIP codes and shows rent, year-over-year percentage change, or growth indexed to 100. Monthly volatility is the standard deviation of consecutive monthly percentage changes.
-- **ZIP directory** filters ZIP-month records across a date range, flags missing rents, and shows the source and metric definitions. The local server offers an attributed CSV. Other server bindings show the original Zillow download link.
+- **Rent heat map** colors ZIPs by typical rent in the displayed month. Choose a time range and move the month slider to compare snapshots on a consistent color scale. The map uses OpenStreetMap tiles when available or the bundled offline map.
+- **Rent trends** sits below the map and uses the same time range. It shows the selected ZIPs or the median across ZIPs when there are no tags, with options for rent, year-over-year change, and indexed growth.
+- **ZIP data and CSV** filters ZIP-month records across a date range and flags missing rents. The local server offers an attributed CSV. Other server bindings show the original Zillow download link.
 
 ## Data and reproducibility
 

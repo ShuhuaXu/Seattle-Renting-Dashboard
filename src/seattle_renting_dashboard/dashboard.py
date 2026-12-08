@@ -1,9 +1,10 @@
 """Streamlit entry point for the Greater Seattle rental dashboard."""
 
 import json
+from datetime import date
 from pathlib import Path
-from statistics import median
 
+import pandas as pd
 import streamlit as st
 
 from seattle_renting_dashboard.rent_trend import (
@@ -18,9 +19,13 @@ from seattle_renting_dashboard.rental_map import (
     shape_center,
     show_rental_map,
 )
-from seattle_renting_dashboard.zip_directory import show_zip_directory
+from seattle_renting_dashboard.zip_directory import (
+    BUDGET_SORTS,
+    budget_months,
+    show_zip_directory,
+    sorted_budget_rows,
+)
 
-# Read processed Zillow rent data and Census map files from the repository data folder.
 BOUNDARIES = DATA_PATH.with_name("zcta_seattle.geojson")
 BASEMAP = DATA_PATH.with_name("seattle_basemap.geojson.gz")
 
@@ -33,12 +38,9 @@ def load_files(rent_path, boundaries_path, modified):
     return data, boundaries["features"]
 
 
-# Search preferences and filter callbacks.
 def initial_preferences(locations):
-    """Initialize filter and comparison state from the local page URL."""
-    zip_code = st.query_params.get("zip", "")
-    if zip_code not in locations:
-        zip_code = ""
+    """Restore the search from the URL, including older links with one ZIP."""
+    zips = list(dict.fromkeys(code for code in st.query_params.get_all("zip") if code in locations))
     try:
         budget = int(st.query_params.get("budget", ""))
     except ValueError:
@@ -46,141 +48,184 @@ def initial_preferences(locations):
     if budget is not None and not 1 <= budget <= 100000:
         budget = None
     st.session_state.setdefault("setup_done", st.query_params.get("setup") == "1")
-    st.session_state.setdefault("pref_zip", zip_code)
-    st.session_state.setdefault("pref_budget", budget)
-    st.session_state.setdefault("search", zip_code)
+    st.session_state.setdefault("search_zips", zips)
     st.session_state.setdefault("budget", budget)
-    st.session_state.setdefault("focused_zip", zip_code)
-    st.session_state.setdefault("result_sort", "Nearby" if zip_code else "Lowest rent")
-    st.session_state.setdefault("comparison", [zip_code] if zip_code else [
-        code for code in ("98103", "98004") if code in locations
-    ])
+    st.session_state.setdefault("focused_zip", "")
 
 
-@st.dialog("Where are you looking to rent?", dismissible=False)
-def preferences(locations):
-    """Show the ZIP and budget form and update saved preferences."""
-    st.write("Choose a preferred ZIP code and monthly budget to start with a more useful map. Both are optional.")
-    options = ["", *sorted(locations)]
-    with st.form("rental_preferences"):
-        zip_code = st.selectbox(
-            "Preferred ZIP code", options,
-            index=options.index(st.session_state.pref_zip),
-            format_func=lambda code: "Any ZIP code" if not code else f"{code} · {locations[code]['city']}",
-        )
-        budget = st.number_input(
-            "Max monthly rent ($)", min_value=1, max_value=100000, step=100,
-            value=st.session_state.pref_budget, placeholder="e.g. 2300",
-        )
-        left, right = st.columns(2)
-        skip = left.form_submit_button("Skip for now" if not st.session_state.setup_done else "Cancel")
-        save = right.form_submit_button("Show rent map", type="primary")
-    st.caption("Saved preferences stay in this local page's URL so they can survive a refresh.")
-    if save:
-        st.session_state.pref_zip = zip_code
-        st.session_state.pref_budget = budget
-        st.session_state.search = zip_code
-        st.session_state.budget = budget
-        st.session_state.county = "All counties"
-        st.session_state.focused_zip = zip_code
-        st.session_state.result_sort = "Nearby" if zip_code else "Lowest rent"
-        if zip_code and not st.session_state.setup_done:
-            st.session_state.comparison = [zip_code]
-        st.query_params.from_dict({"setup": "1", "zip": zip_code, "budget": "" if budget is None else budget})
-    if skip and not st.session_state.setup_done:
-        st.query_params["setup"] = "1"
-    if save or skip:
+def save_search(zips, budget):
+    """Store the selected ZIPs and budget in the local URL."""
+    budget_value = str(budget) if budget is not None else ""
+    if (
+        st.query_params.get("setup") != "1"
+        or st.query_params.get_all("zip") != zips
+        or st.query_params.get("budget", "") != budget_value
+    ):
+        params = {"setup": "1"}
+        if zips:
+            params["zip"] = zips
+        if budget_value:
+            params["budget"] = budget_value
+        st.query_params.from_dict(params)
+
+
+def start_over():
+    """Clear the current search and return to the standalone welcome page."""
+    st.session_state.setup_done = False
+    st.session_state.search_zips = []
+    st.session_state.budget = None
+    st.session_state.focused_zip = ""
+    st.query_params.clear()
+
+
+def zip_picker(locations, key, on_change=None):
+    return st.multiselect(
+        "ZIP codes", sorted(locations), key=key, placeholder="Search ZIP or city",
+        format_func=lambda code: f"{code} · {locations[code]['city']}", on_change=on_change,
+    )
+
+
+def budget_picker(key):
+    return st.number_input(
+        "Max monthly rent ($)", min_value=1, max_value=100000, step=50,
+        value=None, placeholder="Any budget", key=key,
+    )
+
+
+def welcome(locations, source_url):
+    """Render the first step without mounting the dashboard behind it."""
+    with st.container(horizontal=True, horizontal_alignment="center"):
+        with st.container(width=560, gap="medium"):
+            st.title("Find rent by ZIP")
+            with st.form("rental_search", border=False):
+                zips = zip_picker(locations, "welcome_zips")
+                budget = budget_picker("welcome_budget")
+                browse, search = st.columns(2)
+                browse_all = browse.form_submit_button("Browse all ZIP codes", width="stretch")
+                submit = search.form_submit_button("View results", type="primary", width="stretch")
+            st.caption(f"[Data Provided by Zillow Group]({source_url})")
+    if submit or browse_all:
+        if browse_all:
+            zips, budget = [], None
         st.session_state.setup_done = True
+        st.session_state.search_zips = zips
+        st.session_state.budget = budget
+        st.session_state.focused_zip = ""
+        save_search(zips, budget)
         st.rerun()
 
 
-def change_search(locations):
-    """Update map focus and county when the ZIP or city search changes."""
-    search = st.session_state.search
-    location = locations.get(search)
-    if location and st.session_state.county != "All counties":
-        if st.session_state.county != location["county"]:
-            st.session_state.county = "All counties"
-    st.session_state.focused_zip = search if location else ""
-    st.session_state.result_sort = "Nearby" if location else "Lowest rent"
-
-
-def reset_filters(last_month):
-    """Restore the default search filters and the latest month."""
-    st.session_state.search = ""
-    st.session_state.county = "All counties"
-    st.session_state.budget = None
-    st.session_state.month = last_month
+def change_zips():
+    """Reframe the map and clear the county when the search tags change."""
     st.session_state.focused_zip = ""
-    st.session_state.result_sort = "Lowest rent"
+    st.session_state.county = "All counties"
+
+
+def show_budget_results(regional, selected_zips, dates, month, budget, fits):
+    """Display a sortable list of the months that meet the budget."""
+    rent_column = {"Rent": st.column_config.NumberColumn(format="dollar", width=82)}
+    if budget is None:
+        st.subheader("Rent by ZIP")
+        rows = [
+            {"ZIP": location["zip"], "City": location["city"], "Rent": location["rents"][month]}
+            for location in regional
+        ]
+        if rows:
+            st.dataframe(pd.DataFrame(rows), hide_index=True, height=490, column_config=rent_column)
+        else:
+            st.write("No ZIP codes match these filters.")
+        return
+
+    start = max(0, month - 11)
+    st.subheader("Budget results")
+    st.markdown(f"**Up to {dollars(budget)}** · {month_label(dates[start])} – {month_label(dates[month])}")
+    for location in regional:
+        code = location["zip"]
+        if code in selected_zips:
+            count = len(fits[code])
+            st.markdown(f"**{code} · {location['city']}** — {count} of {month - start + 1} months within budget")
+
+    order = st.selectbox("Sort budget results", list(BUDGET_SORTS), key="budget_sort")
+    rows = sorted_budget_rows(regional, fits, order)
+    if rows:
+        for row in rows:
+            row["Month"] = date.fromisoformat(row["Month"])
+        st.dataframe(rows, hide_index=True, height=490, column_config={
+            **rent_column,
+            "ZIP": st.column_config.TextColumn(width=52),
+            "City": st.column_config.TextColumn(width=96),
+            "Month": st.column_config.DateColumn(format="MMM YYYY", width=78),
+        })
+    else:
+        st.write("No months within budget for this search.")
 
 
 def main():
-    """Load bundled datasets and coordinate filters, tabs, and rent summaries."""
+    """Render either the welcome screen or the single-page rent search."""
     st.set_page_config(page_title="Seattle Renting Dashboard", layout="wide")
     try:
         modified = (DATA_PATH.stat().st_mtime_ns, BOUNDARIES.stat().st_mtime_ns)
         data, features = load_files(str(DATA_PATH), str(BOUNDARIES), modified)
-        basemap = load_basemap(str(BASEMAP), BASEMAP.stat().st_mtime_ns)
     except (OSError, ValueError, KeyError) as error:
         st.error(f"Could not load the dashboard data: {error}")
-        st.stop()
+        return
 
     locations = {item["zip"]: item for item in data["locations"]}
-    cities = sorted({item["city"] for item in locations.values() if item["city"]})
-    counties = sorted({item["county"] for item in locations.values() if item["county"]})
-    centers = {f["properties"]["zip"]: shape_center(f["geometry"]) for f in features}
-    dates = data["dates"]
-    last_month = len(dates) - 1
     initial_preferences(locations)
+    if not st.session_state.setup_done:
+        welcome(locations, data["sourceUrl"])
+        return
 
-    title, settings = st.columns([4, 1], vertical_alignment="center")
-    title.title("Explore Seattle-area rents")
-    edit = settings.button("Search preferences")
-    st.caption("Typical monthly rents for single-family homes and condos, based on the Zillow Observed Rent Index.")
+    title, restart = st.columns([5, 1], vertical_alignment="center")
+    title.title("Seattle-area rents")
+    restart.button("Start over", on_click=start_over, width="stretch")
 
-    filters = st.columns([2, 1.1, 1, 1, 0.6], vertical_alignment="bottom")
-    search = filters[0].selectbox(
-        "ZIP code or city", ["", *sorted(locations), *cities], key="search",
-        format_func=lambda value: f"{value} · {locations[value]['city']}" if value in locations else value or "All ZIP codes",
-        on_change=change_search, args=(locations,),
-    )
-    budget = filters[1].number_input("Max monthly rent ($)", min_value=1, max_value=100000, step=100,
-                                     key="budget", value=None, placeholder="Any budget")
+    dates = data["dates"]
+    counties = sorted({item["county"] for item in locations.values() if item["county"]})
+    filters = st.columns([2.5, 1.2, 1], vertical_alignment="bottom")
+    with filters[0]:
+        zips = zip_picker(locations, "search_zips", change_zips)
+    with filters[1]:
+        budget = budget_picker("budget")
     county = filters[2].selectbox("County", ["All counties", *counties], key="county")
-    month = filters[3].selectbox("Data month", range(last_month, -1, -1), key="month",
-                                 format_func=lambda index: month_label(dates[index]))
-    filters[4].button("Reset", on_click=reset_filters, args=(last_month,))
+    save_search(zips, budget)
 
-    # Match geography once. The map uses the selected month's rent, while
-    # the directory applies the same budget to each month it displays.
-    regional_locations = [
-        location for location in locations.values()
-        if (county == "All counties" or location["county"] == county)
-        and (not search or search in (location["zip"], location["city"]))
-    ]
-    matches = [
-        location for location in regional_locations
-        if location["rents"][month] is not None
-        and (budget is None or location["rents"][month] <= budget)
-    ]
+    visible = {
+        code: location for code, location in locations.items()
+        if county == "All counties" or location["county"] == county
+    }
+    regional = [visible[code] for code in (zips or visible) if code in visible]
 
-    # Each feature module renders its own tab using the shared filters.
-    map_tab, trends_tab, directory_tab = st.tabs(["Rent map", "Compare trends", "ZIP directory"])
-    with map_tab:
-        show_rental_map(features, locations, centers, matches, dates, month, basemap)
-    with trends_tab:
-        show_rent_trends(locations, dates, month)
-    with directory_tab:
-        show_zip_directory(regional_locations, dates, month, budget, data)
-    if matches:
-        summary = st.columns(3)
-        summary[0].metric("Median ZIP rent", dollars(median(item["rents"][month] for item in matches)))
-        summary[1].metric("Lowest typical rent", dollars(min(item["rents"][month] for item in matches)))
-        summary[2].metric("Matching ZIP codes", len(matches))
-    st.caption("[Zillow Research data](https://www.zillow.com/research/data/) · Independent project · Rent estimates are for areas, not individual listings.")
-    if edit or not st.session_state.setup_done:
-        preferences(locations)
+    map_column, results_column = st.columns([1.4, 1], gap="medium")
+    with map_column:
+        heading, period_control = st.columns([1, 1], vertical_alignment="center")
+        heading.subheader("Rent heat map")
+        periods = {"1Y": 12, "3Y": 36, "5Y": 60, "All": len(dates)}
+        period = period_control.segmented_control(
+            "Time range", list(periods), default="1Y", required=True, label_visibility="collapsed",
+        )
+        start = max(0, len(dates) - periods[period])
+        month = st.select_slider(
+            "Map month", options=range(start, len(dates)), value=len(dates) - 1,
+            format_func=lambda index: month_label(dates[index]),
+        )
+        try:
+            basemap = load_basemap(str(BASEMAP), BASEMAP.stat().st_mtime_ns)
+        except (OSError, ValueError) as error:
+            st.error(f"Could not load the basemap: {error}")
+        else:
+            centers = {f["properties"]["zip"]: shape_center(f["geometry"]) for f in features}
+            show_rental_map(features, locations, centers, set(visible), month, basemap, zips)
+        show_rent_trends(
+            regional, dates, start, month, budget, compare_zips=bool(zips),
+        )
+    with results_column:
+        fits = budget_months(regional, dates, month, budget) if budget is not None else None
+        show_budget_results(regional, zips, dates, month, budget, fits)
+
+    with st.expander("ZIP data and CSV"):
+        show_zip_directory(regional, dates, month, budget, data)
+    st.caption(f"[Data Provided by Zillow Group]({data['sourceUrl']})")
 
 
 if __name__ == "__main__":

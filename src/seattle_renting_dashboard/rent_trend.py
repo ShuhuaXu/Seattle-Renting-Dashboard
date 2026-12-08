@@ -1,10 +1,10 @@
-"""Calculate and plot historical rents and render the comparison tab."""
+"""Calculate and plot historical rents for the dashboard."""
 
 import argparse
 import json
 from datetime import date
 from pathlib import Path
-from statistics import pstdev
+from statistics import median, pstdev
 from sysconfig import get_path
 
 import plotly.graph_objects as go
@@ -115,31 +115,24 @@ def make_trend(locations, dates, selected_zips, month, span, metric):
         figure.add_trace(go.Scatter(
             x=[day for day, _ in trend],
             y=[value for _, value in trend],
-            name=f"{zip_code} · {location['city']}",
-            mode="lines",
+            name=location.get("label") or f"{zip_code} · {location['city']}",
+            mode="lines+markers" if sum(value is not None for _, value in trend) == 1 else "lines",
             connectgaps=False,
         ))
     figure.update_layout(
-        height=390, margin={"l": 10, "r": 10, "t": 10, "b": 10},
-        xaxis={"title": "Month", "type": "date"},
+        height=370, margin={"l": 12, "r": 16, "t": 36, "b": 12},
+        colorway=["#126388", "#087b6a", "#7245a0", "#ad4d36", "#2b518c", "#9b660e"],
+        hovermode="x unified",
+        xaxis={"type": "date", "showgrid": False},
         yaxis={
             "title": metric,
             "tickprefix": "$" if metric == "Rent ($)" else "",
             "ticksuffix": "%" if metric == "Annual change (%)" else "",
+            "gridcolor": "#e4ebef",
         },
-        legend={"orientation": "h"},
+        legend={"orientation": "h", "y": 1.02, "yanchor": "bottom"},
     )
     return figure
-
-
-def add_comparison(zip_code):
-    """Add a new ZIP to the Streamlit comparison selection if space remains."""
-    import streamlit as st
-
-    selected = st.session_state.comparison
-    if zip_code and zip_code not in selected and len(selected) < 4:
-        st.session_state.comparison = [*selected, zip_code]
-        st.toast(f"Added {zip_code} to Compare trends")
 
 
 def snapshot_comparison(locations, selected_zips, month):
@@ -194,51 +187,52 @@ def period_statistics(locations, dates, selected_zips, start, end):
     ))
 
 
-def show_rent_trends(locations, dates, month):
-    """Render snapshot differences, the historical chart, and period statistics."""
+def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
+    """Show full-period trends, using a ZIP median when there are no tags."""
     import streamlit as st
 
-    chosen = st.multiselect("Compare up to four ZIP codes", sorted(locations), key="comparison", max_selections=4,
-                            format_func=lambda code: f"{code} · {locations[code]['city']}")
-    if not chosen:
-        st.info("Choose a ZIP code to start comparing rents.")
-        return
-
-    st.subheader(f"Monthly comparison · {month_label(dates[month])}")
-    comparison = snapshot_comparison(locations, chosen, month)
-    st.dataframe(comparison, hide_index=True, column_config={
-        column: st.column_config.NumberColumn(format="dollar")
-        for column in ("Monthly rent", "Monthly difference", "Annualized difference")
-    })
-    st.caption("Differences are relative to the lowest available selected rent. Annualized difference is 12 times the monthly difference.")
-    if any(row["Monthly rent"] is None for row in comparison):
-        st.info("Some selected ZIPs have no rent for this month. Choose another month or ZIP to compare them.")
-
-    st.subheader("Historical trends")
-    chart_column, date_column = st.columns(2)
-    metric = chart_column.radio("Chart metric", ["Rent ($)", "Annual change (%)", "Indexed (100)"], horizontal=True)
-    start = date_column.selectbox(
-        "Trend start month", range(month, -1, -1), index=min(month, 35),
-        format_func=lambda index: month_label(dates[index]),
+    heading, metric_control = st.columns([1, 1], vertical_alignment="center")
+    heading.subheader("Rent trends")
+    metric = metric_control.selectbox(
+        "Trend metric", ["Rent ($)", "Annual change (%)", "Indexed (100)"],
+        label_visibility="collapsed",
     )
-    st.caption(f"Through {month_label(dates[month])}. Change Data month to choose a different end month.")
-    chart = make_trend(locations, dates, chosen, month, month - start + 1, metric)
+    if compare_zips:
+        locations = {location["zip"]: location for location in regional}
+    else:
+        periods = zip(*(location["rents"] for location in regional))
+        rents = []
+        for period in periods:
+            values = [value for value in period if value is not None]
+            rents.append(median(values) if values else None)
+        locations = {"median": {"label": "Median ZIP rent", "rents": rents}} if rents else {}
+
+    end = len(dates) - 1
+    chart = make_trend(locations, dates, locations, end, end - start + 1, metric)
     if chart.data:
+        if budget is not None and metric == "Rent ($)":
+            chart.add_hline(y=budget, line_dash="dash", line_color="#536578",
+                            annotation_text="Budget", annotation_position="top right")
+        if month != end:
+            chart.add_vline(x=dates[month], line_dash="dot", line_color="#536578")
         st.plotly_chart(chart)
     else:
         st.info("No observations are available for this metric and date range.")
 
-    st.subheader("Growth and stability")
-    st.dataframe(period_statistics(locations, dates, chosen, start, month), hide_index=True, column_config={
-        "Period growth (%)": st.column_config.NumberColumn(format="%.2f%%"),
-        "Monthly volatility (pp)": st.column_config.NumberColumn(format="%.2f"),
-        "Largest monthly move (%)": st.column_config.NumberColumn(format="%.2f%%"),
-    })
-    st.caption(
-        f"Ranked by growth across the selected endpoints. Observed months are out of {month - start + 1}. "
-        "Volatility is the standard deviation of consecutive monthly changes, in percentage points. "
-        "It requires at least two changes. Blank cells indicate unavailable statistics."
-    )
+    if not compare_zips or not locations:
+        return
+    with st.expander("Rent comparison and statistics"):
+        st.markdown(f"**Monthly rent comparison · {month_label(dates[month])}**")
+        st.dataframe(snapshot_comparison(locations, locations, month), hide_index=True, column_config={
+            column: st.column_config.NumberColumn(format="dollar")
+            for column in ("Monthly rent", "Monthly difference", "Annualized difference")
+        })
+        st.markdown("**Growth and stability**")
+        st.dataframe(period_statistics(locations, dates, locations, start, end), hide_index=True, column_config={
+            "Period growth (%)": st.column_config.NumberColumn(format="%.2f%%"),
+            "Monthly volatility (pp)": st.column_config.NumberColumn(format="%.2f"),
+            "Largest monthly move (%)": st.column_config.NumberColumn(format="%.2f%%"),
+        })
 
 
 def main():
