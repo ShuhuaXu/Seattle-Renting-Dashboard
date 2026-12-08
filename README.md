@@ -29,8 +29,9 @@ python -m streamlit run src/seattle_renting_dashboard/dashboard.py --server.addr
 Open [the dashboard at localhost:8501](http://localhost:8501/). Select one or more ZIP codes, such as **98103** and **98004**, and enter a monthly budget. 
 
 <p align="center">
-  <img src="./images/step1.png" alt="dashboard step1" width="500">
+  <img src="src/seattle_renting_dashboard/images/step1.png" alt="Step 1" width="600">
 </p>
+
 
 
 The results list each selected ZIP's months at or below budget over the 12 months ending at **Map month**, which defaults to the latest data. Sort those results by city, month, ZIP, or rent. Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
