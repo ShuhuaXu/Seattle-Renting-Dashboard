@@ -34,7 +34,32 @@ Open [the dashboard at localhost:8501](http://localhost:8501/). Select one or mo
 
 
 
-The results list each selected ZIP's months at or below budget over the 12 months ending at **Map month**, which defaults to the latest data. Sort those results by city, month, ZIP, or rent. Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
+The results list each selected ZIP's months at or below budget over the 12 months ending at **Map month**, which defaults to the latest data. 
+
+<p align="center">
+  <img src="src/seattle_renting_dashboard/images/step2.png" alt="Step 2" width="600">
+</p>
+
+Sort those results by city, month, ZIP, or rent. 
+
+<p align="center">
+  <img src="src/seattle_renting_dashboard/images/step3.png" alt="Step 3" width="600">
+</p>
+
+An interactive map is located below for users to explore
+
+<p align="center">
+  <img src="src/seattle_renting_dashboard/images/step4.png" alt="Step 4" width="600">
+</p>
+
+
+The detailed trend plots is also displayed.
+
+<p align="center">
+  <img src="src/seattle_renting_dashboard/images/step5.png" alt="Step 5" width="600">
+</p>
+
+Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
 
 For a standalone library example, use the bundled rent snapshot to retrieve the latest 12 months for ZIP 98103 and build a Plotly chart:
 

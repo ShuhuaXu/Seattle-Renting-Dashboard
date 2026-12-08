@@ -96,7 +96,7 @@ def welcome(locations, source_url):
     """Render the first step without mounting the dashboard behind it."""
     with st.container(horizontal=True, horizontal_alignment="center"):
         with st.container(width=560, gap="medium"):
-            st.title("Find rent by ZIP")
+            st.title("Seattle Renting Dashboard")
             with st.form("rental_search", border=False):
                 zips = zip_picker(locations, "welcome_zips")
                 budget = budget_picker("welcome_budget")
@@ -177,7 +177,7 @@ def main():
         return
 
     title, restart = st.columns([5, 1], vertical_alignment="center")
-    title.title("Seattle-area rents")
+    title.title("Seattle Renting Dashboard")
     restart.button("Start over", on_click=start_over, width="stretch")
 
     dates = data["dates"]
