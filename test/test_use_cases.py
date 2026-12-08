@@ -6,6 +6,7 @@ from io import StringIO
 import pytest
 
 from seattle_renting_dashboard.rent_trend import (
+    MONTHLY_YOY,
     make_trend,
     period_statistics,
     snapshot_comparison,
@@ -78,6 +79,15 @@ def test_snapshot_comparison_uses_lowest_available_rent(locations):
     assert second["Monthly difference"] == 180
     assert second["Annualized difference"] == 2160
     assert missing["Annualized difference"] is None
+
+
+def test_monthly_yoy_compares_the_same_month_one_year_earlier():
+    dates = [*(f"2025-{month:02}-01" for month in range(1, 13)), "2026-01-01", "2026-02-01"]
+    locations = {"98103": {"city": "Seattle", "rents": [1000, 2000, *([900] * 10), 1100, 2200]}}
+    chart = make_trend(locations, dates, locations, 13, 2, MONTHLY_YOY)
+    assert chart.layout.yaxis.title.text == MONTHLY_YOY
+    assert list(chart.data[0].x) == dates[-2:]
+    assert list(chart.data[0].y) == pytest.approx([10, 10])
 
 
 def test_period_statistics_ignore_non_consecutive_changes(locations):

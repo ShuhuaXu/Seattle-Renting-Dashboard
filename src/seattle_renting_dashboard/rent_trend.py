@@ -15,6 +15,7 @@ _INSTALLED_DATA = Path(get_path("data")) / "share" / "seattle-renting-dashboard"
 DATA_PATH = (
     _CHECKOUT_DATA if (_CHECKOUT_DATA / "zori_seattle.json").is_file() else _INSTALLED_DATA
 ) / "zori_seattle.json"
+MONTHLY_YOY = "Monthly YoY change (%)"
 
 
 # Format month and rent labels shared by the dashboard views.
@@ -99,11 +100,12 @@ def make_trend(locations, dates, selected_zips, month, span, metric):
     """Build a comparison figure for the requested rent metric and month range."""
     figure = go.Figure()
     start = max(0, month + 1 - span)
+    is_yoy = metric in {MONTHLY_YOY, "Annual change (%)"}
     for zip_code in selected_zips:
         location = locations[zip_code]
         rents = location["rents"]
         trend = list(zip(dates[start:month + 1], rents[start:month + 1]))
-        if metric == "Annual change (%)":
+        if is_yoy:
             trend = [(dates[i], annual_change(rents, i)) for i in range(start, month + 1)]
         if metric == "Indexed (100)":
             first_rent = next((rent for _, rent in trend if rent is not None), None)
@@ -125,9 +127,9 @@ def make_trend(locations, dates, selected_zips, month, span, metric):
         hovermode="x unified",
         xaxis={"type": "date", "showgrid": False},
         yaxis={
-            "title": metric,
+            "title": MONTHLY_YOY if is_yoy else metric,
             "tickprefix": "$" if metric == "Rent ($)" else "",
-            "ticksuffix": "%" if metric == "Annual change (%)" else "",
+            "ticksuffix": "%" if is_yoy else "",
             "gridcolor": "#e4ebef",
         },
         legend={"orientation": "h", "y": 1.02, "yanchor": "bottom"},
@@ -187,14 +189,54 @@ def period_statistics(locations, dates, selected_zips, start, end):
     ))
 
 
+def show_metric_info():
+    """Explain the chart and comparison calculations next to their controls."""
+    import streamlit as st
+
+    with st.popover("ⓘ", type="tertiary", help="About these metrics", key="rent_metric_info"):
+        st.markdown(r"""
+**How rent metrics are calculated**
+
+Let $R_t$ be the typical monthly rent (ZORI) for a ZIP in month $t$.
+With no ZIP tags selected, the chart uses the median of the available ZIP rents in each month.
+
+**Trend chart**
+
+- **Monthly YoY change:** $100(R_t/R_{t-12}-1)$. Each point compares that month with the same month one year earlier.
+  For example, USD 2,200 in June versus USD 2,000 the previous June gives +10%.
+- **Indexed (100):** $100R_t/R_b$, where $R_b$ is the first available rent in the displayed range.
+
+**Monthly rent comparison**
+
+- **Monthly difference:** $R_t-R_{min,t}$, where $R_{min,t}$ is the lowest available rent among the selected ZIPs
+  in the map month.
+- **Annualized difference:** 12 times the monthly difference, at the same monthly rent gap.
+
+**Growth and stability**
+
+- **Period growth:** $100(R_e/R_s-1)$, where $R_s$ and $R_e$ are the rents in the first and last months of the range.
+- **Monthly volatility:** the population standard deviation of the month-to-month changes
+  $d_t=100(R_t/R_{t-1}-1)$. The formula is $\sqrt{\sum_i(d_i-\bar d)^2/n}$, in percentage points.
+  It requires at least two valid changes.
+- **Largest monthly move:** the month-to-month change with the greatest absolute size, shown with its original sign
+  and the later month of the pair.
+- **Observed months:** the number of months with a recorded rent in the range.
+
+Calculations that need a missing rent or a zero denominator are blank. Month-to-month changes use consecutive months
+with observations in both.
+""")
+
+
 def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
     """Show full-period trends, using a ZIP median when there are no tags."""
     import streamlit as st
 
     heading, metric_control = st.columns([1, 1], vertical_alignment="center")
-    heading.subheader("Rent trends")
+    with heading.container(horizontal=True, vertical_alignment="center", gap="small"):
+        st.subheader("Rent trends", width="content")
+        show_metric_info()
     metric = metric_control.selectbox(
-        "Trend metric", ["Rent ($)", "Annual change (%)", "Indexed (100)"],
+        "Trend metric", ["Rent ($)", MONTHLY_YOY, "Indexed (100)"],
         label_visibility="collapsed",
     )
     if compare_zips:

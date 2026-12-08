@@ -3,7 +3,7 @@
 import csv
 import io
 
-from seattle_renting_dashboard.rent_trend import annual_change, month_label
+from seattle_renting_dashboard.rent_trend import MONTHLY_YOY, annual_change, month_label
 
 BUDGET_SORTS = {
     "Time · newest first": ("Month", True),
@@ -106,7 +106,7 @@ def show_zip_directory(locations, dates, month, budget, data):
         st.write(f"{len(rows):,} ZIP-month records · {missing:,} missing rents")
         st.dataframe(rows, hide_index=True, column_config={
             "Typical monthly rent": st.column_config.NumberColumn(format="dollar"),
-            "Annual change": st.column_config.NumberColumn(format="%.2f%%"),
+            "Annual change": st.column_config.NumberColumn(MONTHLY_YOY, format="%.2f%%"),
         })
     else:
         st.info("No observations match these filters. Try another area, date range, or budget.")
@@ -117,7 +117,7 @@ def show_zip_directory(locations, dates, month, budget, data):
         st.write(data["metric"])
         st.write(f"Source file: {data['sourceFile']}")
         st.write(
-            "ZORI estimates typical market rent. Annual change compares the same ZIP and month one year earlier. "
+            "ZORI estimates typical market rent. Monthly YoY change compares each month with the same month one year earlier. "
             "A blank value indicates an unavailable observation or comparison."
         )
         st.markdown(f"[Original Zillow Research downloads]({source_url})")
