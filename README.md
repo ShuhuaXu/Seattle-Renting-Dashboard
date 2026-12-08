@@ -46,38 +46,22 @@ Sort those results by city, month, ZIP, or rent.
   <img src="src/seattle_renting_dashboard/images/step3.png" alt="Step 3" width="600">
 </p>
 
-An interactive map is located below for users to explore
+Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
+
+## Dashboard features
+
+- **Rent heat map** colors ZIPs by typical rent in the displayed month. Choose a time range and move the month slider to compare snapshots on a consistent color scale. The map uses OpenStreetMap tiles when available or the bundled offline map.
 
 <p align="center">
   <img src="src/seattle_renting_dashboard/images/step4.png" alt="Step 4" width="600">
 </p>
 
-
-The detailed trend plots is also displayed.
+- **Rent trends** sits below the map and uses the same time range. It shows the selected ZIPs or the median across ZIPs when there are no tags, with options for rent, year-over-year change, and indexed growth.
 
 <p align="center">
   <img src="src/seattle_renting_dashboard/images/step5.png" alt="Step 5" width="600">
 </p>
 
-Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
-
-For a standalone library example, use the bundled rent snapshot to retrieve the latest 12 months for ZIP 98103 and build a Plotly chart:
-
-```bash
-python - <<'PY'
-from seattle_renting_dashboard.rent_trend import get_rent_trend, load_rent_data, plot_rent_trend
-
-trend = get_rent_trend(load_rent_data(), "98103", months=12)
-plot_rent_trend(trend, "98103").write_html("rent_trend_98103.html")
-PY
-```
-
-The examples use the processed files already in the repository. No separate data download is needed.
-
-## Dashboard features
-
-- **Rent heat map** colors ZIPs by typical rent in the displayed month. Choose a time range and move the month slider to compare snapshots on a consistent color scale. The map uses OpenStreetMap tiles when available or the bundled offline map.
-- **Rent trends** sits below the map and uses the same time range. It shows the selected ZIPs or the median across ZIPs when there are no tags, with options for rent, year-over-year change, and indexed growth.
 - **ZIP data and CSV** filters ZIP-month records across a date range and flags missing rents. The local server offers an attributed CSV. Other server bindings show the original Zillow download link.
 
 ## Data and reproducibility
