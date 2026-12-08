@@ -1,16 +1,97 @@
 # Seattle Renting Dashboard
 
-Run the Python dashboard from this repository after setting up `environment.yaml`:
+Seattle Renting Dashboard is a Python and Streamlit application for exploring Greater Seattle rents by ZIP code. It serves prospective renters comparing neighborhoods and budgets, local renters tracking rent changes, and students or analysts studying the regional rental market. The dashboard covers ZIP codes in King, Pierce, and Snohomish counties and uses Plotly for its interactive maps and charts.
+
+## Install
+
+From the project repository root, install the package and its dependencies in a Python 3.10 or newer environment:
 
 ```bash
-python -m streamlit run src/seattle-renting-dashboard/dashboard.py --server.address 127.0.0.1
+python -m pip install .
 ```
 
-See the [dashboard README](src/seattle-renting-dashboard/README.md) for environment setup and data sources.
+If you use Conda, you can instead set up the project's environment and install the package into it:
 
-## Contributors
+```bash
+conda env create -f environment.yaml
+conda activate seattle-renting-dashboard
+python -m pip install --no-deps .
+```
 
-Shuhua Xu
-Jiahua Luo
-Jiwei Zheng
-Xiyu Xie
+Run the examples below from the repository root. They use the scripts in `src/` and the bundled datasets in `data/` from the checkout.
+
+## Quick start
+
+```bash
+python -m streamlit run src/seattle-renting-dashboard/dashboard.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Open [the dashboard at localhost:8501](http://localhost:8501/). Skip the initial preferences form or enter a preferred ZIP code and budget. To compare typical rents in Seattle and Bellevue, open **Compare trends** and select **98103** and **98004**. The monthly comparison shows the rent difference relative to the lowest selected ZIP and its annualized equivalent. Set a trend start month and use **Data month** for the end month to see period growth, ranked by ZIP, and monthly volatility.
+
+For a standalone library example, use the bundled rent snapshot to retrieve the latest 12 months for ZIP 98103 and build a Plotly chart:
+
+```bash
+PYTHONPATH=src/seattle-renting-dashboard python - <<'PY'
+from rent_trend import get_rent_trend, load_rent_data, plot_rent_trend
+
+trend = get_rent_trend(load_rent_data(), "98103", months=12)
+plot_rent_trend(trend, "98103").write_html("rent_trend_98103.html")
+PY
+```
+
+The examples use the processed files already in the repository. No separate data download is needed.
+
+## Dashboard features
+
+- **Rent map** supports ZIP and city search, county and budget filters, and selection from an interactive map. It uses OpenStreetMap tiles when available or the bundled offline map.
+- **Compare trends** supports up to four ZIP codes and shows rent, year-over-year percentage change, or growth indexed to 100. Monthly volatility is the standard deviation of consecutive monthly percentage changes.
+- **ZIP directory** filters ZIP-month records across a date range, flags missing rents, and shows the source and metric definitions. The local server offers an attributed CSV. Other server bindings show the original Zillow download link.
+
+## Data and reproducibility
+
+- **Rent estimates** use the ZIP-level Zillow Observed Rent Index (ZORI) series for single-family homes and condos. The processed snapshot in `data/zori_seattle.json` covers January 2015 through September 2026. Values describe typical area rents. Missing rents are excluded from map budget matches, appear as gaps in trend lines, and are marked in the ZIP directory. Data Provided by Zillow Group. [Zillow Research data](https://www.zillow.com/research/data/)
+- **ZIP boundaries** in `data/zcta_seattle.geojson` are simplified 2020 Census ZIP Code Tabulation Areas, which approximate postal ZIP areas. [Census TIGERweb layer](https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84)
+- **Offline basemap** in `data/seattle_basemap.geojson.gz` contains roads and water for King, Pierce, and Snohomish counties. [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/) and [area hydrography](https://www2.census.gov/geo/tiger/TIGER2025/AREAWATER/)
+
+To regenerate the files, start from the repository root:
+
+1. Download the matching Zillow ZIP-level single-family/condo monthly series. Convert it to the dashboard's rent JSON.
+
+   ```bash
+   python src/seattle-renting-dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.csv
+   ```
+
+   The included JSON was generated from the archived Apple Numbers workbook. To reproduce that snapshot when you have the original workbook, install the optional reader and pass the workbook to the same converter.
+
+   ```bash
+   python -m pip install numbers-parser
+   python src/seattle-renting-dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.numbers
+   ```
+
+2. Generate matching ZIP geometry from the Census service. This step requires an internet connection.
+
+   ```bash
+   python src/seattle-renting-dashboard/build_zcta_boundaries.py
+   ```
+
+3. Download the 2025 road and area hydrography archives for county FIPS codes `53033`, `53053`, and `53061` into one folder. The builder uses those six archives and the ZIP boundaries from step 2.
+
+   ```bash
+   python -m pip install "pyshp>=2.3" "shapely>=2"
+   python src/seattle-renting-dashboard/build_seattle_basemap.py /path/to/downloaded/archives
+   ```
+
+## Team contributions
+
+| Team member | Contributions |
+| --- | --- |
+| Shuhua Xu | Set up the project structure, contributed to user stories, and developed the rent trend functions and tests. |
+| Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, and contributed data-refresh tests and CI fixes. |
+| Jiwei Zheng | Developed the initial web dashboard, updated the use cases and other design documents, and contributed tests and environment configuration. |
+| Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent data refresh workflow. |
+
+## Use of generative AI
+
+We used OpenAI Codex as a coding assistant to reorganize the Streamlit application into feature modules, implement parts of the rental comparison and research workflows, add reproducible data-conversion code, draft pytest cases, and edit the documentation. We checked the resulting changes by running pytest, rebuilding the processed datasets from their source files, and exercising the dashboard in a local browser.
+
+This is an independent course project. Data Provided by Zillow Group.

@@ -1,6 +1,6 @@
 """Build the dashboard's offline basemap from downloaded Census TIGER/Line files.
 
-Requires pyshp and Shapely. See the dashboard README for the six source files.
+Requires pyshp and Shapely. See the project README for the six source files.
 """
 
 import argparse
@@ -15,13 +15,15 @@ from shapely.geometry import MultiLineString, mapping, shape
 from shapely.ops import linemerge
 
 
-DATA = Path(__file__).resolve().parents[1] / "src" / "seattle-renting-dashboard" / "data"
+DATA = Path(__file__).resolve().parents[2] / "data"
+# Census TIGER/Line 2025 ROADS and AREAWATER archives for King, Pierce, and Snohomish.
 COUNTIES = ("53033", "53053", "53061")
 ROAD_TYPES = {"S1100": "highway", "S1200": "arterial", "S1400": "local"}
 YEAR = 2025
 
 
 def area_bounds():
+    """Find a padded clipping rectangle using the generated Census ZIP polygons."""
     features = json.loads((DATA / "zcta_seattle.geojson").read_text(encoding="utf-8"))["features"]
     bounds = [shape(feature["geometry"]).bounds for feature in features]
     return (
@@ -33,10 +35,12 @@ def area_bounds():
 
 
 def overlaps(box, limits):
+    """Check whether a source feature's bounding box overlaps the map extent."""
     return box[0] <= limits[2] and box[2] >= limits[0] and box[1] <= limits[3] and box[3] >= limits[1]
 
 
 def parts(geometry, kind):
+    """Yield nonempty components of the requested geometry type."""
     if geometry.is_empty:
         return
     if geometry.geom_type == kind:
@@ -47,18 +51,22 @@ def parts(geometry, kind):
 
 
 def rounded(coordinates):
+    """Round nested coordinate arrays to five decimal places."""
     if isinstance(coordinates, (tuple, list)):
         return [rounded(item) for item in coordinates]
     return round(coordinates, 5)
 
 
 def feature(geometry, kind):
+    """Encode a Shapely geometry and its map category as a GeoJSON feature."""
     geometry_data = mapping(geometry)
     geometry_data["coordinates"] = rounded(geometry_data["coordinates"])
     return {"type": "Feature", "properties": {"kind": kind}, "geometry": geometry_data}
 
 
+# Convert road networks and area hydrography into compact display geometry.
 def roads(folder, limits):
+    """Clip, merge, and simplify TIGER/Line roads into display features."""
     for county in COUNTIES:
         lines = defaultdict(list)
         with shapefile.Reader(str(folder / f"tl_{YEAR}_{county}_roads.zip")) as dataset:
@@ -78,6 +86,7 @@ def roads(folder, limits):
 
 
 def water(folder, limits):
+    """Clip and simplify TIGER/Line area hydrography into water polygons."""
     for county in COUNTIES:
         with shapefile.Reader(str(folder / f"tl_{YEAR}_{county}_areawater.zip")) as dataset:
             for record in dataset.iterShapes():
@@ -93,6 +102,7 @@ def water(folder, limits):
 
 
 def main():
+    """Build and gzip an offline GeoJSON basemap from six county archives."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tiger_folder", type=Path, help="Folder containing the downloaded Census ZIP archives")
     parser.add_argument("--output", type=Path, default=DATA / "seattle_basemap.geojson.gz")

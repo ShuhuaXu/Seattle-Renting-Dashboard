@@ -27,7 +27,8 @@ def make_row(zip_code="98105", city="Seattle", state="WA", metro=METRO,
 
 def run_refresh(tmp_path, rows):
     # Run the refresh script on temporary CSV data and return its result and output.
-    script_copy = tmp_path / "refresh_data.py"
+    script_copy = tmp_path / "src" / SCRIPT.parent.name / SCRIPT.name
+    script_copy.parent.mkdir(parents=True)
     shutil.copyfile(SCRIPT, script_copy)
     source = tmp_path / "Zip_zori_uc_sfrcondomfr_sm_month.csv"
     with source.open("w", newline="", encoding="utf-8") as f:
