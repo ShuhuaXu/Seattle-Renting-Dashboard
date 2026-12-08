@@ -5,11 +5,16 @@ import json
 from datetime import date
 from pathlib import Path
 from statistics import pstdev
+from sysconfig import get_path
 
 import plotly.graph_objects as go
 
 # Local ZIP-level Zillow Research ZORI output from refresh_data.py.
-DATA_PATH = Path(__file__).resolve().parents[1] / "data" / "zori_seattle.json"
+_CHECKOUT_DATA = Path(__file__).resolve().parents[2] / "data"
+_INSTALLED_DATA = Path(get_path("data")) / "share" / "seattle-renting-dashboard"
+DATA_PATH = (
+    _CHECKOUT_DATA if (_CHECKOUT_DATA / "zori_seattle.json").is_file() else _INSTALLED_DATA
+) / "zori_seattle.json"
 
 
 # Format month and rent labels shared by the dashboard views.

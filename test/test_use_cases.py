@@ -2,15 +2,15 @@
 
 import csv
 from io import StringIO
-from pathlib import Path
-import sys
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from rent_trend import make_trend, period_statistics, snapshot_comparison
-from zip_directory import csv_for, observation_rows
+from seattle_renting_dashboard.rent_trend import (
+    make_trend,
+    period_statistics,
+    snapshot_comparison,
+)
+from seattle_renting_dashboard.zip_directory import csv_for, observation_rows
 
 
 @pytest.fixture

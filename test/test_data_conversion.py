@@ -5,17 +5,18 @@ import json
 import re
 import sys
 from datetime import date
-from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT / "src"))
-
-import build_zcta_boundaries as boundaries
-from refresh_data import convert_rents, METRO, REQUIRED_FIELDS, RentSourceError
+from seattle_renting_dashboard import build_zcta_boundaries as boundaries
+from seattle_renting_dashboard.refresh_data import (
+    METRO,
+    REQUIRED_FIELDS,
+    RentSourceError,
+    convert_rents,
+)
 
 
 def test_numbers_conversion_selects_zillow_table(monkeypatch, tmp_path):

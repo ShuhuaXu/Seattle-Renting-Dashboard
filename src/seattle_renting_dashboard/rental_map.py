@@ -9,8 +9,8 @@ from urllib.request import Request, urlopen
 import plotly.graph_objects as go
 import streamlit as st
 
-from rent_trend import add_comparison, dollars, month_label
-from zip_directory import directory_rows
+from seattle_renting_dashboard.rent_trend import add_comparison, dollars, month_label
+from seattle_renting_dashboard.zip_directory import directory_rows
 
 # ZIP boundaries and offline roads/water come from Census. Optional live tiles come from OpenStreetMap.
 CENSUS_URL = "https://www.census.gov/programs-surveys/geography/guidance/geo-areas/zctas.html"

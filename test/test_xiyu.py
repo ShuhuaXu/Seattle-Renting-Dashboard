@@ -11,6 +11,7 @@ COLUMNS = ["RegionID", "RegionName", "State", "City", "Metro", "CountyName",
 SCRIPT = (
     Path(__file__).resolve().parents[1]
     / "src"
+    / "seattle_renting_dashboard"
     / "refresh_data.py"
 )
 
@@ -26,7 +27,7 @@ def make_row(zip_code="98105", city="Seattle", state="WA", metro=METRO,
 
 def run_refresh(tmp_path, rows):
     # Run the refresh script on temporary CSV data and return its result and output.
-    script_copy = tmp_path / "src" / SCRIPT.name
+    script_copy = tmp_path / "src" / SCRIPT.parent.name / SCRIPT.name
     script_copy.parent.mkdir(parents=True)
     shutil.copyfile(SCRIPT, script_copy)
     source = tmp_path / "Zip_zori_uc_sfrcondomfr_sm_month.csv"

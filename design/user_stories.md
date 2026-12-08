@@ -1,6 +1,6 @@
-# Seattle Area Rental Market Explorer — Use Cases
+# Seattle Area Rental Market Explorer — User Stories
 
-### Use Case 1: Exploring and Comparing Rental Prices Across Seattle
+## User Story 1: Exploring and Comparing Rental Prices Across Seattle
 
 #### Who is the User?
 - **Persona/Role:** Prospective renter moving to the Seattle area.
@@ -23,7 +23,7 @@
 
 ---
 
-### Use Case 2: Analyzing Historical Rental Market Trends
+## User Story 2: Analyzing Historical Rental Market Trends
 
 #### Who is the User?
 - **Persona/Role:** Seattle resident or long-term renter.
@@ -46,7 +46,7 @@
 
 ---
 
-### Use Case 3: Conducting Rental Market Research
+## User Story 3: Conducting Rental Market Research
 
 #### Who is the User?
 - **Persona/Role:** Student or data analyst conducting housing market research.
@@ -69,7 +69,7 @@
 
 ---
 
-### Use Case 4: Evaluating Housing Affordability
+## User Story 4: Evaluating Housing Affordability
 
 #### Who is the User?
 - **Persona/Role:** Renter concerned about housing affordability.
@@ -91,7 +91,7 @@
 
 ---
 
-### Use Case 5: Finding Affordable Housing with Convenient Transportation
+## User Story 5: Finding Affordable Housing with Convenient Transportation
 
 #### Who is the User?
 - **Persona/Role:** Commuter working or studying in the Seattle metropolitan area.
@@ -113,7 +113,7 @@
 
 ---
 
-### Use Case 6: Forecasting Future Rental Market Trends
+## User Story 6: Forecasting Future Rental Market Trends
 
 #### Who is the User?
 - **Persona/Role:** Housing market researcher or data analyst.
@@ -133,9 +133,9 @@
 #### What Is Their Skill Level?
 - **Advanced:** Familiar with statistical modeling, time-series analysis, and machine learning.
 
-# Seattle Area Rental Market Explorer — Additional Future Use Cases
+## Future User Stories
 
-## Use Case 7: Comparing Unit Types and Household Size
+## User Story 7: Comparing Unit Types and Household Size
 
 ### Who is the User?
 - **Persona/Role:** Renter, family, or group of roommates.
@@ -158,7 +158,7 @@
 
 ---
 
-## Use Case 8: Finding Pet-Friendly Rental Housing
+## User Story 8: Finding Pet-Friendly Rental Housing
 
 ### Who is the User?
 - **Persona/Role:** Renter who owns pets.
@@ -180,7 +180,7 @@
 
 ---
 
-## Use Case 9: Evaluating Neighborhood Security and Safety
+## User Story 9: Evaluating Neighborhood Security and Safety
 
 ### Who is the User?
 - **Persona/Role:** Renter concerned about neighborhood safety.
@@ -202,7 +202,7 @@
 
 ---
 
-## Use Case 10: Finding Housing Near Schools
+## User Story 10: Finding Housing Near Schools
 
 ### Who is the User?
 - **Persona/Role:** Parent or guardian searching for family housing.
@@ -225,7 +225,7 @@
 
 ---
 
-## Use Case 11: Comparing Parking Availability and Costs
+## User Story 11: Comparing Parking Availability and Costs
 
 ### Who is the User?
 - **Persona/Role:** Renter who owns a vehicle.
@@ -248,7 +248,7 @@
 
 ---
 
-## Use Case 12: Finding Accessible Rental Housing
+## User Story 12: Finding Accessible Rental Housing
 
 ### Who is the User?
 - **Persona/Role:** Renter with specific physical accessibility requirements.
@@ -269,7 +269,7 @@
 ### What Is Their Skill Level?
 - **Beginner:** Should be able to use the tool without technical experience, including through accessible navigation and interaction methods.
 
-# Use Case 13: Exploring Rental Markets Outside the Greater Seattle Area
+## User Story 13: Exploring Rental Markets Outside the Greater Seattle Area
 
 ### Who is the User?
 - **Persona/Role:** Renter considering relocation to another city or metropolitan area.
@@ -290,7 +290,7 @@
 ### What Is Their Skill Level?
 - **Beginner:** Comfortable using online maps and comparison tools but has limited knowledge of rental markets outside their current area.
 
-## Use Case 14: Comparing Senior Housing and Housing for Younger Renters
+## User Story 14: Comparing Senior Housing and Housing for Younger Renters
 
 ### Who is the User?
 - **Persona/Role:** Older adult, college student, or young professional searching for suitable housing.
@@ -312,7 +312,7 @@
 
 ---
 
-## Use Case 15: Comparing Utility Costs
+## User Story 15: Comparing Utility Costs
 
 ### Who is the User?
 - **Persona/Role:** Budget-conscious renter.
@@ -334,7 +334,7 @@
 
 ---
 
-## Use Case 16: Comparing Apartment Amenities
+## User Story 16: Comparing Apartment Amenities
 
 ### Who is the User?
 - **Persona/Role:** Renter with specific lifestyle and housing preferences.
@@ -356,7 +356,7 @@
 
 ---
 
-## Use Case 17: Evaluating the Surrounding Living Environment
+## User Story 17: Evaluating the Surrounding Living Environment
 
 ### Who is the User?
 - **Persona/Role:** Renter concerned about neighborhood living conditions.
@@ -378,7 +378,7 @@
 
 ---
 
-## Use Case 18: Finding Housing Near Local Stores and Essential Services
+## User Story 18: Finding Housing Near Local Stores and Essential Services
 
 ### Who is the User?
 - **Persona/Role:** Renter who values convenient access to shopping and daily necessities.
@@ -400,7 +400,7 @@
 
 ---
 
-## Use Case 19: Evaluating Neighborhood Medical Support
+## User Story 19: Evaluating Neighborhood Medical Support
 
 ### Who is the User?
 - **Persona/Role:** Renter who prioritizes access to healthcare services.
@@ -422,7 +422,7 @@
 
 ---
 
-## Use Case 20: Comparing Rental Deposits and Upfront Moving Costs
+## User Story 20: Comparing Rental Deposits and Upfront Moving Costs
 
 ### Who is the User?
 - **Persona/Role:** First-time renter or renter planning a move.

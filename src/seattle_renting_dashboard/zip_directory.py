@@ -3,7 +3,7 @@
 import csv
 import io
 
-from rent_trend import annual_change, month_label
+from seattle_renting_dashboard.rent_trend import annual_change, month_label
 
 
 # The map's result list and the ZIP directory share these table rows.

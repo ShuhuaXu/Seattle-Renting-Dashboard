@@ -14,8 +14,7 @@ from shapely import clip_by_rect, make_valid
 from shapely.geometry import MultiLineString, mapping, shape
 from shapely.ops import linemerge
 
-
-DATA = Path(__file__).resolve().parents[1] / "data"
+DATA = Path(__file__).resolve().parents[2] / "data"
 # Census TIGER/Line 2025 ROADS and AREAWATER archives for King, Pierce, and Snohomish.
 COUNTIES = ("53033", "53053", "53061")
 ROAD_TYPES = {"S1100": "highway", "S1200": "arterial", "S1400": "local"}

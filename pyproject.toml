@@ -1,6 +1,10 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "seattle-renting-dashboard"
-dynamic = ["version"]
+version = "0.1.0"
 authors = [
     {name="Jiwei Zheng", email="jzheng26@uw.edu"},
     {name="Jiahua Luo", email="jiahua25@uw.edu"},
@@ -22,3 +26,22 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff==0.15.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.data-files]
+"share/seattle-renting-dashboard" = [
+    "data/zori_seattle.json",
+    "data/zcta_seattle.geojson",
+    "data/seattle_basemap.geojson.gz",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

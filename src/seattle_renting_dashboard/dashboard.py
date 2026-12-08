@@ -6,9 +6,19 @@ from statistics import median
 
 import streamlit as st
 
-from rent_trend import DATA_PATH, dollars, load_rent_data, month_label, show_rent_trends
-from rental_map import load_basemap, shape_center, show_rental_map
-from zip_directory import show_zip_directory
+from seattle_renting_dashboard.rent_trend import (
+    DATA_PATH,
+    dollars,
+    load_rent_data,
+    month_label,
+    show_rent_trends,
+)
+from seattle_renting_dashboard.rental_map import (
+    load_basemap,
+    shape_center,
+    show_rental_map,
+)
+from seattle_renting_dashboard.zip_directory import show_zip_directory
 
 # Read processed Zillow rent data and Census map files from the repository data folder.
 BOUNDARIES = DATA_PATH.with_name("zcta_seattle.geojson")

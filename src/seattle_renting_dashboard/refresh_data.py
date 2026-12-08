@@ -16,7 +16,7 @@ from datetime import date
 # Source: Zillow Research, ZIP-level ZORI for single-family homes and condos.
 SOURCE_URL = "https://www.zillow.com/research/data/"
 METRO = "Seattle-Tacoma-Bellevue, WA"
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 REQUIRED_FIELDS = ("RegionID", "RegionName", "State", "City", "Metro", "CountyName")
 
 
