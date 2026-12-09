@@ -12,11 +12,12 @@ import streamlit as st
 from seattle_renting_dashboard.rent_trend import dollars
 
 # ZIP boundaries and offline roads/water come from Census. Optional live tiles come from OpenStreetMap.
-CENSUS_URL = "https://www.census.gov/programs-surveys/geography/guidance/geo-areas/zctas.html"
 OSM_URL = "https://www.openstreetmap.org/copyright"
 OSM_TILES = os.environ.get("SEATTLE_OSM_TILES", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 DEFAULT_VIEW = (47.48, -122.19)
-RENT_COLORS = ["#e0e6e9", "#c5e5f4", "#80bde0", "#3987b9", "#18547d"]
+RENT_COLORSCALE = ["#62d5e9", "#31afe4", "#337ae1", "#263ac9", "#122278"]
+MISSING_COLOR = "#a1a8b3"
+MAP_PANEL_HEIGHT = 480
 
 
 @st.cache_resource
@@ -49,16 +50,16 @@ def basemap_style(basemap, online):
     source = "seattle-tiger"
     sources = {source: {"type": "geojson", "data": basemap}}
     line_layers = [
-        ("local", "#c9c5bb", 10.2, [10.2, 0.45, 14, 1.2]),
-        ("arterial", "#d1aa75", 7, [7, 0.45, 13, 2.0]),
-        ("highway", "#be8453", 6, [6, 0.65, 13, 2.6]),
+        ("local", "#b9bec6", 10.2, [10.2, 0.45, 14, 1.2]),
+        ("arterial", "#9da6b2", 7, [7, 0.75, 13, 2.0]),
+        ("highway", "#818d9e", 6, [6, 1.0, 13, 2.6]),
     ]
     layers = [
-        {"id": "land", "type": "background", "paint": {"background-color": "#f5f4ee"}},
+        {"id": "land", "type": "background", "paint": {"background-color": "#f1f2f4"}},
         {
             "id": "water", "type": "fill", "source": source,
             "filter": ["==", ["get", "kind"], "water"],
-            "paint": {"fill-color": "#a9cddd", "fill-outline-color": "#8bb5c7"},
+            "paint": {"fill-color": "#cbdfea", "fill-outline-color": "#a8c4d3"},
         },
     ]
     for kind, color, min_zoom, widths in line_layers:
@@ -77,7 +78,10 @@ def basemap_style(basemap, online):
             "type": "raster", "tiles": [OSM_TILES], "tileSize": 256, "maxzoom": 19,
             "attribution": f'<a href="{OSM_URL}">© OpenStreetMap contributors</a>',
         }
-        layers.append({"id": "osm", "type": "raster", "source": "osm"})
+        layers.append({
+            "id": "osm", "type": "raster", "source": "osm",
+            "paint": {"raster-saturation": -0.55, "raster-opacity": 0.95, "raster-brightness-min": 0.06},
+        })
     return {
         "version": 8,
         "sources": sources,
@@ -85,7 +89,7 @@ def basemap_style(basemap, online):
     }
 
 
-# ZIP geometry, rent colors, and Plotly map construction.
+# ZIP coordinates and Plotly map construction.
 def shape_center(geometry):
     """Return the midpoint of a ZIP polygon or multipolygon's bounding box."""
     polygons = geometry["coordinates"]
@@ -94,19 +98,6 @@ def shape_center(geometry):
     points = [point for polygon in polygons for point in polygon[0]]
     longitude, latitude = zip(*points)
     return (min(latitude) + max(latitude)) / 2, (min(longitude) + max(longitude)) / 2
-
-
-def rent_band(rent, matches):
-    """Assign a color band to a ZIP's rent or mark it as excluded."""
-    if not matches:
-        return 0
-    if rent < 2000:
-        return 1
-    if rent < 2500:
-        return 2
-    if rent < 3000:
-        return 3
-    return 4
 
 
 def map_view(centers, focused_zip, search_zips):
@@ -123,28 +114,44 @@ def map_view(centers, focused_zip, search_zips):
     return ((south + north) / 2, (west + east) / 2, min(10.5, math.log2(110 / span)))
 
 
-def make_map(features, locations, visible_zips, view, selected_zip, style, search_zips, *, month):
-    """Build the Plotly map with ZIP fills and a highlighted selection."""
-    zips = [feature["properties"]["zip"] for feature in features
-            if feature["properties"]["zip"] in locations]
+def make_map(centers, locations, visible_zips, view, selected_zip, style, search_zips, *, month):
+    """Place one clickable rent marker at each visible ZIP's center."""
+    zips = [code for code in centers if code in visible_zips and code in locations]
     latitude, longitude, zoom = view
     highlighted = {selected_zip} if selected_zip else set(search_zips)
-    rents = [locations[code]["rents"][month] if code in visible_zips else None for code in zips]
-    chart = go.Figure(go.Choroplethmap(
-        geojson={"type": "FeatureCollection", "features": features},
-        below="",
-        featureidkey="properties.zip",
-        locations=zips,
-        z=[rent_band(rent, rent is not None) for rent in rents],
-        zmin=0, zmax=4,
-        colorscale=[[index / 4, color] for index, color in enumerate(RENT_COLORS)],
-        showscale=False,
-        marker_opacity=0.58,
-        marker_line_color=["#092d48" if code in highlighted else "#6a8da3" for code in zips],
-        marker_line_width=[3 if code in highlighted else 1 for code in zips],
-        customdata=[[code, locations[code]["city"], dollars(rent)] for code, rent in zip(zips, rents)],
-        hovertemplate="<b>%{customdata[0]} · %{customdata[1]}</b><br>Typical rent: %{customdata[2]}<extra></extra>",
-    ))
+    rents = {code: locations[code]["rents"][month] for code in zips}
+    available = [code for code in zips if rents[code] is not None]
+    missing = [code for code in zips if rents[code] is None]
+    chart = go.Figure()
+    for codes, has_rent in ((missing, False), (available, True)):
+        if not codes:
+            continue
+        marker = {
+            "size": 5,
+            "color": MISSING_COLOR,
+            "opacity": [1.0 if code in highlighted else 0.84 for code in codes],
+        }
+        if has_rent:
+            # Keep the same size and color references as the selected month changes.
+            history = [rent for location in locations.values() for rent in location["rents"] if rent is not None]
+            low, high = min(history), max(history)
+            marker.update(
+                size=[max(6, 12 * math.sqrt(rents[code] / 2000)) for code in codes],
+                color=[rents[code] for code in codes],
+                colorscale=RENT_COLORSCALE,
+                cmin=low,
+                cmax=max(high, low + 1),
+                showscale=False,
+            )
+        chart.add_trace(go.Scattermap(
+            lat=[centers[code][0] for code in codes],
+            lon=[centers[code][1] for code in codes],
+            mode="markers",
+            marker=marker,
+            showlegend=False,
+            customdata=[[code, locations[code]["city"], dollars(rents[code])] for code in codes],
+            hovertemplate="<b>%{customdata[0]} · %{customdata[1]}</b><br>Typical rent: %{customdata[2]}<extra></extra>",
+        ))
     chart.update_layout(
         map={
             "style": style,
@@ -152,7 +159,7 @@ def make_map(features, locations, visible_zips, view, selected_zip, style, searc
             "zoom": zoom,
             "uirevision": selected_zip or ",".join(search_zips) or "greater-seattle",
         },
-        height=480,
+        height=MAP_PANEL_HEIGHT,
         margin={"l": 0, "r": 0, "t": 0, "b": 0},
         clickmode="event+select",
         dragmode="pan",
@@ -173,23 +180,37 @@ def choose_on_map(locations):
         st.session_state.focused_zip = zip_code
 
 
-def show_rental_map(features, locations, centers, visible_zips, month, basemap, search_zips):
-    """Render the map and its basemap control."""
+def show_rental_map(locations, centers, visible_zips, month, basemap, search_zips, *, offline):
+    """Render clickable ZIP markers over the selected basemap."""
     focus = st.session_state.focused_zip
-    offline = st.toggle("Offline map", key="offline_map")
     view = map_view(centers, focus, search_zips)
     latitude, longitude, zoom = view
     online = not offline and osm_available(OSM_TILES, latitude, longitude, round(zoom + 1))
     style = basemap_style(basemap, online)
-    chart = make_map(features, locations, visible_zips, view, focus, style, search_zips, month=month)
+    chart = make_map(centers, locations, visible_zips, view, focus, style, search_zips, month=month)
     st.plotly_chart(
         chart, key="rent_map", on_select=lambda: choose_on_map(locations),
         selection_mode="points", theme=None,
-        alt="Greater Seattle ZIP codes shaded by typical monthly rent",
+        alt="Greater Seattle ZIP markers sized by typical monthly rent. Gray marks no rent data.",
         config={"displaylogo": False, "scrollZoom": False, "showLink": False},
     )
-    labels = ["No rent shown", "Under $2k", "$2k–$2.5k", "$2.5k–$3k", "$3k+"]
-    with st.container(horizontal=True, gap="small"):
-        for color, label in zip(RENT_COLORS, labels):
-            st.markdown(f'<span style="color:{color}">■</span> {label}', unsafe_allow_html=True)
-    st.caption(f"[2020 U.S. Census ZIP boundaries]({CENSUS_URL}) · U.S. Census TIGER/Line streets and water")
+    scale = next((trace.marker for trace in chart.data if trace.marker.cmin is not None), None)
+    explanation = "Larger, darker dots indicate higher rent. Gray dots indicate no data."
+    if scale is None:
+        st.caption(explanation)
+        return
+
+    gradient = ", ".join(RENT_COLORSCALE)
+    low, high = dollars(scale.cmin), dollars(scale.cmax)
+    st.html(f"""
+        <div style="display:grid; gap:6px; padding-top:10px; font-size:0.78rem; line-height:1.4">
+            <div role="img" aria-label="Monthly rent scale from {low} to {high}"
+                 style="display:flex; align-items:center; gap:0.65rem">
+                <span>{low}</span>
+                <span style="flex:1; height:0.45rem; border-radius:0.25rem;
+                             background:linear-gradient(90deg,{gradient})"></span>
+                <span>{high}</span>
+            </div>
+            <div style="color:#4b5563">{explanation}</div>
+        </div>
+    """)

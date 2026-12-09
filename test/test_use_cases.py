@@ -35,13 +35,20 @@ DATES = ["2025-01-31", "2025-02-28", "2025-03-31"]
 
 def test_map_uses_selected_month_without_budget(locations):
     """Browsing without a budget uses the selected month's values and missing data."""
-    features = [{"properties": {"zip": code}} for code in locations]
-    chart = make_map(
-        features, locations, set(locations), (*DEFAULT_VIEW, 8.25), "", "white-bg",
-        [], month=1,
-    )
-    assert list(chart.data[0].z) == [1, 0, 0]
-    assert [row[2] for row in chart.data[0].customdata] == ["$1,100", "No data", "No data"]
+    centers = {code: DEFAULT_VIEW for code in locations}
+    visible_zips = {"98103", "98004"}
+    chart = make_map(centers, locations, visible_zips, (*DEFAULT_VIEW, 8.25), "", "white-bg", [], month=1)
+    missing, markers = chart.data
+    assert missing.marker.color == "#a1a8b3"
+    assert [list(row) for row in missing.customdata] == [["98004", "Bellevue", "No data"]]
+    assert [list(row) for row in markers.customdata] == [["98103", "Seattle", "$1,100"]]
+    assert list(markers.marker.color) == [1100]
+    assert markers.marker.colorscale[0][1] == "#62d5e9"
+    later = make_map(centers, locations, visible_zips, (*DEFAULT_VIEW, 8.25), "", "white-bg", [], month=2)
+    later_markers = later.data[0]
+    assert list(later_markers.marker.color) == [1320, 1500]
+    assert later_markers.marker.size[1] > later_markers.marker.size[0] > markers.marker.size[0]
+    assert (later_markers.marker.cmin, later_markers.marker.cmax) == (markers.marker.cmin, markers.marker.cmax)
 
 
 @pytest.mark.parametrize(("order", "column", "expected"), [

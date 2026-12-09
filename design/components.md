@@ -10,8 +10,8 @@ This document maps the three [implemented use cases](use_cases.md) to the module
 
 ## Rental map
 
-- **Responsibility.** `rental_map.py` renders ZIP area polygons and shades them by typical rent. It displays matching ZIPs, supports inspecting a ZIP, and lets users add it to the trend comparison.
-- **Interactions.** Plotly renders the polygons. OpenStreetMap tiles are loaded when available. The bundled Census roads and water provide an offline basemap.
+- **Responsibility.** `rental_map.py` places markers at ZIP centers and sizes them by typical rent. It displays matching ZIPs, supports inspecting a ZIP, and lets users add it to the trend comparison.
+- **Interactions.** Plotly renders blue rent markers and gray markers for missing data. OpenStreetMap tiles are loaded when available. The bundled Census roads and water provide an offline basemap.
 - **Checks.** Browser checks cover map rendering and the offline option. The Census geometry builder has automated tests for batching, missing polygons, and incomplete responses.
 
 ## Rent trends and comparison
@@ -29,5 +29,5 @@ This document maps the three [implemented use cases](use_cases.md) to the module
 ## Data preparation and offline assets
 
 - **Responsibility.** `refresh_data.py` converts Zillow CSV or Numbers files to the bundled rent dataset. `build_zcta_boundaries.py` retrieves Census geometries for the dataset's ZIP codes. `build_seattle_basemap.py` clips and simplifies Census roads and waterways and writes a compressed GeoJSON file.
-- **Interactions.** The rent dataset determines the ZIPs to fetch. Those boundaries define the clipping extent for the offline basemap. The app loads the generated files at runtime. See the [README](../README.md#data-and-reproducibility) for sources and commands.
+- **Interactions.** The rent dataset determines the ZIPs to fetch. Those boundaries define the clipping extent for the offline basemap. The app loads the generated files at runtime. See the [README](../README.md#data-and-reproducibility) for data sources.
 - **Checks.** `test_data_conversion.py` tests Numbers conversion and mocked Census responses. The refresh tests cover CSV parsing, filtering, and output. The offline builder was verified by regenerating the basemap from the six original Census archives and comparing the decompressed output.

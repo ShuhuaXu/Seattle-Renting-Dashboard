@@ -190,40 +190,14 @@ def period_statistics(locations, dates, selected_zips, start, end):
 
 
 def show_metric_info():
-    """Explain the chart and comparison calculations next to their controls."""
+    """Explain the three trend chart metrics next to their control."""
     import streamlit as st
 
     with st.popover("ⓘ", type="tertiary", help="About these metrics", key="rent_metric_info"):
-        st.markdown(r"""
-**How rent metrics are calculated**
-
-Let $R_t$ be the typical monthly rent (ZORI) for a ZIP in month $t$.
-With no ZIP tags selected, the chart uses the median of the available ZIP rents in each month.
-
-**Trend chart**
-
-- **Monthly YoY change:** $100(R_t/R_{t-12}-1)$. Each point compares that month with the same month one year earlier.
-  For example, USD 2,200 in June versus USD 2,000 the previous June gives +10%.
-- **Indexed (100):** $100R_t/R_b$, where $R_b$ is the first available rent in the displayed range.
-
-**Monthly rent comparison**
-
-- **Monthly difference:** $R_t-R_{min,t}$, where $R_{min,t}$ is the lowest available rent among the selected ZIPs
-  in the map month.
-- **Annualized difference:** 12 times the monthly difference, at the same monthly rent gap.
-
-**Growth and stability**
-
-- **Period growth:** $100(R_e/R_s-1)$, where $R_s$ and $R_e$ are the rents in the first and last months of the range.
-- **Monthly volatility:** the population standard deviation of the month-to-month changes
-  $d_t=100(R_t/R_{t-1}-1)$. The formula is $\sqrt{\sum_i(d_i-\bar d)^2/n}$, in percentage points.
-  It requires at least two valid changes.
-- **Largest monthly move:** the month-to-month change with the greatest absolute size, shown with its original sign
-  and the later month of the pair.
-- **Observed months:** the number of months with a recorded rent in the range.
-
-Calculations that need a missing rent or a zero denominator are blank. Month-to-month changes use consecutive months
-with observations in both.
+        st.markdown("""
+- **Rent ($):** Typical monthly rent. With no ZIPs selected, the chart shows the median across matching ZIPs.
+- **Monthly YoY change:** How much rent changed compared with the same month one year earlier.
+- **Indexed (100):** Starts each line at 100 so you can compare relative changes.
 """)
 
 
@@ -257,23 +231,17 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
                             annotation_text="Budget", annotation_position="top right")
         if month != end:
             chart.add_vline(x=dates[month], line_dash="dot", line_color="#536578")
-        st.plotly_chart(chart)
+        st.plotly_chart(chart, width="stretch")
     else:
         st.info("No observations are available for this metric and date range.")
 
     if not compare_zips or not locations:
         return
-    with st.expander("Rent comparison and statistics"):
+    with st.expander("Rent comparison"):
         st.markdown(f"**Monthly rent comparison · {month_label(dates[month])}**")
         st.dataframe(snapshot_comparison(locations, locations, month), hide_index=True, column_config={
             column: st.column_config.NumberColumn(format="dollar")
             for column in ("Monthly rent", "Monthly difference", "Annualized difference")
-        })
-        st.markdown("**Growth and stability**")
-        st.dataframe(period_statistics(locations, dates, locations, start, end), hide_index=True, column_config={
-            "Period growth (%)": st.column_config.NumberColumn(format="%.2f%%"),
-            "Monthly volatility (pp)": st.column_config.NumberColumn(format="%.2f"),
-            "Largest monthly move (%)": st.column_config.NumberColumn(format="%.2f%%"),
         })
 
 

@@ -26,95 +26,59 @@ Run the dashboard command from the repository root. The library example uses the
 python -m streamlit run src/seattle_renting_dashboard/dashboard.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Open [the dashboard at localhost:8501](http://localhost:8501/). Select one or more ZIP codes, such as **98103** and **98004**, and enter a monthly budget. 
+Open [the dashboard at localhost:8501](http://localhost:8501/). Select one or more ZIP codes, enter a monthly budget, and choose **View results**.
 
 <p align="center">
-  <img src="src/seattle_renting_dashboard/images/step1.png" alt="Step 1" width="600">
+  <img src="images/step1.png" alt="Welcome screen with ZIP and budget inputs" width="600">
 </p>
 
-
-
-The results list each selected ZIP's months at or below budget over the 12 months ending at **Map month**, which defaults to the latest data. 
+**Budget results** lists the months at or below budget during the 12 months ending at **Selected month**. The summary shows how many months each selected ZIP met the budget. The table scrolls when there are more rows than fit beside the map.
 
 <p align="center">
-  <img src="src/seattle_renting_dashboard/images/step2.png" alt="Step 2" width="600">
+  <img src="images/step2.png" alt="Budget results and per-ZIP summaries" width="600">
 </p>
 
-Sort those results by city, month, ZIP, or rent. 
+Sort the results by city, ZIP, month, or rent.
 
 <p align="center">
-  <img src="src/seattle_renting_dashboard/images/step3.png" alt="Step 3" width="600">
+  <img src="images/step3.png" alt="Budget results sort options" width="600">
 </p>
 
-Choose **Browse all ZIP codes** to start without filters, or **Start over** to clear the search and return to the welcome screen.
+Choose **Browse all ZIP codes** to start without filters or **Start over** to clear the search and return to the welcome screen.
 
 ## Dashboard features
 
-- **Rent heat map** colors ZIPs by typical rent in the displayed month. Choose a time range and move the month slider to compare snapshots on a consistent color scale. The map uses OpenStreetMap tiles when available or the bundled offline map.
+### Rent map
+
+The time range and **Selected month** controls sit above the map and also apply to the trend view. Larger, darker blue dots indicate higher rents. Gray dots indicate missing data for the selected month. The map uses OpenStreetMap when available, and **Offline map** switches to the bundled basemap.
 
 <p align="center">
-  <img src="src/seattle_renting_dashboard/images/step4.png" alt="Step 4" width="600">
+  <img src="images/step4.png" alt="Seattle rent map with a blue gradient scale and budget results beside it" width="600">
 </p>
 
-- **Rent trends** sits below the map and uses the same time range. It shows the selected ZIPs or the median across ZIPs when there are no tags, with options for rent, year-over-year change, and indexed growth.
+### Rent trends and comparison
+
+The full-width trend chart shows the selected ZIPs or the median across matching ZIPs. Choose monthly rent, year-over-year change, or relative change indexed to 100. **Rent comparison** shows the selected month's typical rent for each ZIP. It uses the lowest available rent among the selected ZIPs as the baseline and multiplies each monthly difference by 12 to show the annualized difference.
 
 <p align="center">
-  <img src="src/seattle_renting_dashboard/images/step5.png" alt="Step 5" width="600">
+  <img src="images/step5.png" alt="Rent trends chart and monthly ZIP rent comparison" width="600">
 </p>
 
-- **ZIP data and CSV** filters ZIP-month records across a date range and flags missing rents. The local server offers an attributed CSV. Other server bindings show the original Zillow download link.
+### ZIP data and CSV
+
+Filter ZIP-month records across a date range and identify missing rents. When you run the dashboard on localhost, you can export filtered results as a CSV with Zillow attribution. Other deployments link to Zillow’s original data.
 
 ## Data and reproducibility
 
-- **Rent estimates** use the ZIP-level Zillow Observed Rent Index (ZORI) series for single-family homes and condos. The processed snapshot in `data/zori_seattle.json` covers January 2015 through September 2026. Values describe typical area rents. Missing rents are excluded from map budget matches, appear as gaps in trend lines, and are marked in the ZIP directory. Data Provided by Zillow Group. [Zillow Research data](https://www.zillow.com/research/data/)
+- **Rent estimates** use the ZIP-level Zillow Observed Rent Index (ZORI) series for single-family homes and condos. The processed snapshot in `data/zori_seattle.json` covers January 2015 through September 2026. Values describe typical area rents. Missing rents are shown in gray on the map, excluded from budget results, and shown as gaps in trend lines. The ZIP directory marks missing observations. Data Provided by Zillow Group. [Zillow Research data](https://www.zillow.com/research/data/)
 - **ZIP boundaries** in `data/zcta_seattle.geojson` are simplified 2020 Census ZIP Code Tabulation Areas, which approximate postal ZIP areas. [Census TIGERweb layer](https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84)
 - **Offline basemap** in `data/seattle_basemap.geojson.gz` contains roads and water for King, Pierce, and Snohomish counties. [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/) and [area hydrography](https://www2.census.gov/geo/tiger/TIGER2025/AREAWATER/)
-
-To regenerate the files, start from the repository root:
-
-1. Download the matching Zillow ZIP-level single-family/condo monthly series. Convert it to the dashboard's rent JSON.
-
-   ```bash
-   python src/seattle_renting_dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.csv
-   ```
-
-   The included JSON was generated from the archived Apple Numbers workbook. To reproduce that snapshot when you have the original workbook, install the optional reader and pass the workbook to the same converter.
-
-   ```bash
-   python -m pip install numbers-parser
-   python src/seattle_renting_dashboard/refresh_data.py /path/to/Zip_zori_uc_sfrcondomfr_sm_month.numbers
-   ```
-
-2. Generate matching ZIP geometry from the Census service. This step requires an internet connection.
-
-   ```bash
-   python src/seattle_renting_dashboard/build_zcta_boundaries.py
-   ```
-
-3. Download the 2025 road and area hydrography archives for county FIPS codes `53033`, `53053`, and `53061` into one folder. The builder uses those six archives and the ZIP boundaries from step 2.
-
-   ```bash
-   python -m pip install "pyshp>=2.3" "shapely>=2"
-   python src/seattle_renting_dashboard/build_seattle_basemap.py /path/to/downloaded/archives
-   ```
-
-## Design and development
-
-See the [user stories](design/user_stories.md), [use cases](design/use_cases.md), and [component specifications](design/components.md). The [technology review](design/Seattle%20Renting%20Dashboard%20Technology%20Review.pdf) is also in the design folder.
-
-From the repository root, install development tools and run the same lint and test commands as CI.
-
-```bash
-python -m pip install -e ".[dev]"
-python -m ruff check src test
-python -m pytest
-```
 
 ## Team contributions
 
 | Team member | Contributions |
 | --- | --- |
-| Shuhua Xu | Set up the project structure, contributed to user stories, and developed the rent trend functions and tests. |
+| Shuhua Xu | Set up the project structure and contributed to the user stories and component design. Developed rent trend and comparison features, refactored the dashboard into Python modules, and refined the rent map and budget results UI. Added data-conversion scripts, pytest coverage, and Ruff linting in GitHub Actions. |
 | Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, and contributed data-refresh tests and CI fixes. |
 | Jiwei Zheng | Developed the initial web dashboard with interactive map design, rent trend, and output cvs for visualization, updated the use cases and other design documents, and contributed tests and environment configuration. |
 | Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent data refresh workflow. |
@@ -122,5 +86,3 @@ python -m pytest
 ## Use of generative AI
 
 We used OpenAI Codex as a coding assistant to reorganize the Streamlit application into feature modules, implement parts of the rental comparison and research workflows, add reproducible data-conversion code, draft pytest cases, and edit the documentation. We checked the resulting changes by running pytest, rebuilding the processed datasets from their source files, and exercising the dashboard in a local browser.
-
-This is an independent course project. Data Provided by Zillow Group.
