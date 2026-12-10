@@ -13,6 +13,7 @@ dependencies:
   - ipykernel
   - pip
   - pytest
+  - pytest-cov
   - pip:
       - streamlit>=1.68,<2
 

@@ -76,15 +76,34 @@ Filter ZIP-month records across a date range and identify missing rents. When yo
 - **ZIP boundaries** in `data/zcta_seattle.geojson` are simplified 2020 Census ZIP Code Tabulation Areas, which approximate postal ZIP areas. [Census TIGERweb layer](https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84)
 - **Offline basemap** in `data/seattle_basemap.geojson.gz` contains roads and water for King, Pierce, and Snohomish counties. [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/) and [area hydrography](https://www2.census.gov/geo/tiger/TIGER2025/AREAWATER/)
 
+## Tests and coverage
+
+Install the development dependencies and run the tests from the repository root:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+Each run reports package coverage and uncovered line numbers in the terminal and creates an HTML report at `htmlcov/index.html`. Open that file in your browser to inspect coverage by file and line. GitHub Actions uses the same coverage settings when running the tests.
+
+For an existing Conda environment, install the new dependency with `conda install -c conda-forge pytest-cov` before running the tests.
+
 ## Team contributions
 
 | Team member | Contributions |
 | --- | --- |
 | Shuhua Xu | Set up the project structure and contributed to the user stories and component design. Developed rent trend and comparison features, refactored the dashboard into Python modules, and refined the rent map and budget results UI. Added data-conversion scripts, pytest coverage, and Ruff linting in GitHub Actions. |
-| Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, and contributed data-refresh tests and CI fixes. |
-| Jiwei Zheng | Developed the initial web dashboard with interactive map design, rent trend, and output cvs for visualization, updated the use cases and other design documents, and contributed tests and environment configuration. |
+| Donald Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, and contributed data-refresh tests and CI fixes. |
+| Jiwei Zheng | Developed the initial web dashboard with interactive map design, rent trend, and output cvs for visualization, updated the use cases and other design documents, and contributed tests and environment configuration. Created and updated README.|
 | Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent data refresh workflow. |
 
 ## Use of generative AI
 
-We used OpenAI Codex as a coding assistant to reorganize the Streamlit application into feature modules, implement parts of the rental comparison and research workflows, add reproducible data-conversion code, draft pytest cases, and edit the documentation. We checked the resulting changes by running pytest, rebuilding the processed datasets from their source files, and exercising the dashboard in a local browser.
+We used OpenAI Codex as a coding assistant to reorganize the Streamlit application into feature modules, implement parts of the rental comparison and research workflows, add reproducible data-conversion code and edit the documentation such as README format. 
+
+We drafted pytest cases, and used AI to verify our ideas will cover most cases in the project. We checked the resulting changes by running pytest, rebuilding the processed datasets from their source files. 
+
+Based on our initial implementation of the python functions, AI assisted us to format and implement html code because we think implementing python functions is more important than display them in html. 
+
+
