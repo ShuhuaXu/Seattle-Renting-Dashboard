@@ -1,122 +1,147 @@
+"""Tests for reading and cleaning Zillow rent files."""
+
 import csv
 import json
-import shutil
-import subprocess
 import sys
-from pathlib import Path
+from datetime import date
+from types import SimpleNamespace
 
-METRO = "Seattle-Tacoma-Bellevue, WA"
-COLUMNS = ["RegionID", "RegionName", "State", "City", "Metro", "CountyName",
-           "2026-08-31", "2026-09-30"]
-SCRIPT = (
-    Path(__file__).resolve().parents[1]
-    / "src"
-    / "seattle_renting_dashboard"
-    / "refresh_data.py"
-)
+import pytest
 
-def make_row(zip_code="98105", city="Seattle", state="WA", metro=METRO,
-             aug="2200", sep="2250"):
-    # Build a sample Zillow CSV row with customizable location and rent values.
-    return {
-        "RegionID": "12345", "RegionName": str(zip_code), "State": state,
-        "City": city, "Metro": metro, "CountyName": "King County",
-        "2026-08-31": aug, "2026-09-30": sep,
+from seattle_renting_dashboard import refresh_data
+
+HEADER = [
+    "RegionID",
+    "RegionName",
+    "State",
+    "City",
+    "Metro",
+    "CountyName",
+    "2026-01-31",
+    "2026-02-28",
+]
+
+
+def sample_row(**changes):
+    """Return one small Zillow row that tests can adjust."""
+    row = {
+        "RegionID": "1",
+        "RegionName": "98103",
+        "State": "WA",
+        "City": "Seattle",
+        "Metro": refresh_data.METRO,
+        "CountyName": "King County",
+        "2026-01-31": "1500.456",
+        "2026-02-28": "1550",
     }
+    row.update(changes)
+    return row
 
 
-def run_refresh(tmp_path, rows):
-    # Run the refresh script on temporary CSV data and return its result and output.
-    script_copy = tmp_path / "src" / SCRIPT.parent.name / SCRIPT.name
-    script_copy.parent.mkdir(parents=True)
-    shutil.copyfile(SCRIPT, script_copy)
-    source = tmp_path / "Zip_zori_uc_sfrcondomfr_sm_month.csv"
-    with source.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+def write_csv(path, rows, header=HEADER):
+    """Write test rows to a small CSV file."""
+    with path.open("w", newline="", encoding="utf-8") as source:
+        writer = csv.DictWriter(source, fieldnames=header)
         writer.writeheader()
         writer.writerows(rows)
+    return path
 
-    result = subprocess.run(
-        [sys.executable, str(script_copy), str(source)],
-        capture_output=True, text=True, check=False,
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, ""),
+        (date(2026, 1, 31), "2026-01-31"),
+        (5.0, "5"),
+        (5.25, "5.25"),
+        ("Seattle", "Seattle"),
+    ],
+)
+def test_numbers_text_makes_plain_strings(value, expected):
+    """Each spreadsheet value should become predictable text."""
+    assert refresh_data.numbers_text(value) == expected
+
+
+def test_read_numbers_finds_the_zillow_table(monkeypatch):
+    """The Numbers reader should skip unrelated tables and return Zillow rows."""
+
+    class FakeTable:
+        """Provide rows in the same shape as numbers-parser."""
+
+        def __init__(self, rows):
+            """Remember rows returned by this fake table."""
+            self.rows = rows
+
+        def iter_rows(self, values_only=True):
+            """Return the saved rows."""
+            return iter(self.rows)
+
+    tables = [FakeTable([["Other"]]), FakeTable([HEADER, list(sample_row().values())])]
+    document = SimpleNamespace(sheets=[SimpleNamespace(tables=tables)])
+    monkeypatch.setitem(
+        sys.modules, "numbers_parser", SimpleNamespace(Document=lambda source: document)
     )
-    output = tmp_path / "data" / "zori_seattle.json"
-    payload = json.loads(output.read_text(encoding="utf-8")) if output.exists() else None
-    return result, payload
+
+    rows = list(refresh_data.read_numbers("sample.numbers"))
+
+    assert rows[0] == HEADER
+    assert rows[1][1] == "98103"
 
 
-
-#tests
-# Check that refresh creates the JSON consumed by the Python dashboard.
-def test_json_created_smoke(tmp_path):
-    """
-    author: flora3330
-    reviewer: jzhengnb
-    category: smoke test
-    """
-
-    result, payload = run_refresh(tmp_path, [make_row()])
-    assert result.returncode == 0, result.stderr
-    assert (tmp_path / "data" / "zori_seattle.json").is_file()
-    assert payload["locations"]
+def test_read_numbers_explains_when_no_table_exists(monkeypatch):
+    """A Numbers file without Zillow columns should raise a clear error."""
+    table = SimpleNamespace(iter_rows=lambda values_only=True: iter([["Other"]]))
+    document = SimpleNamespace(sheets=[SimpleNamespace(tables=[table])])
+    monkeypatch.setitem(
+        sys.modules, "numbers_parser", SimpleNamespace(Document=lambda source: document)
+    )
+    with pytest.raises(refresh_data.RentSourceError, match="No Zillow table"):
+        list(refresh_data.read_numbers("sample.numbers"))
 
 
-def test_rounding_county_and_sort_one_shot(tmp_path):
-    """
-    author: flora3330
-    reviewer: jzhengnb
-    category: one-shot test
-    """
-    # Check rounding to 2 decimals, " County" removal, and city sorting.
+def test_read_source_supports_csv_and_rejects_other_files(tmp_path):
+    """The source reader should accept CSV files and reject unknown endings."""
+    source = write_csv(tmp_path / "rents.csv", [sample_row()])
+    assert list(refresh_data.read_source(source))[0] == HEADER
+    with pytest.raises(refresh_data.RentSourceError, match="Expected a Zillow"):
+        list(refresh_data.read_source(tmp_path / "rents.txt"))
+
+
+def test_convert_rents_filters_rounds_and_sorts(tmp_path):
+    """Conversion should keep Seattle rows and clean their values."""
     rows = [
-        make_row(zip_code="98402", city="Tacoma", aug="1800.929", sep="1850"),
-        make_row(zip_code="98101", city="Seattle", aug="2000.456", sep="2050"),
+        sample_row(RegionName="98402", City="Tacoma", **{"2026-01-31": "1800.929"}),
+        sample_row(RegionName="98004", City="Bellevue", **{"2026-02-28": "bad"}),
+        sample_row(RegionName="97201", State="OR", Metro="Portland, OR"),
     ]
-    result, payload = run_refresh(tmp_path, rows)
-    assert result.returncode == 0, result.stderr
-
-    assert [loc["city"] for loc in payload["locations"]] == [
-    "Seattle", "Tacoma"
-    ]
-    assert [loc["rents"] for loc in payload["locations"]] == [
-        [2000.46, 2050.0],
-        [1800.93, 1850.0],
-    ]
-
-    # " County" suffix removed for both
-    assert [loc["county"] for loc in payload["locations"]] == ["King", "King"]
+    source = write_csv(tmp_path / "Zip_zori_uc_sfrcondomfr_sm_month.csv", rows)
+    result = refresh_data.convert_rents(source)
+    assert [item["city"] for item in result["locations"]] == ["Bellevue", "Tacoma"]
+    assert result["locations"][0]["rents"] == [1500.46, None]
+    assert result["locations"][1]["county"] == "King"
 
 
-def test_invalid_input_rejected_edge(tmp_path):
-    """
-    author: flora3330
-    reviewer: jzhengnb
-    category: edge test
-    """
-    # Check that a CSV with no Seattle-area rows exits with an error.
-    result, payload = run_refresh(
-        tmp_path, [make_row(state="OR", metro="Portland, OR")]
+@pytest.mark.parametrize(
+    ("header", "message"),
+    [
+        (["RegionID"], "Missing required CSV fields"),
+        (list(refresh_data.REQUIRED_FIELDS), "monthly date columns"),
+    ],
+)
+def test_convert_rents_rejects_missing_columns(tmp_path, header, message):
+    """Bad source columns should produce a useful error message."""
+    source = write_csv(tmp_path / "bad.csv", [], header=header)
+    with pytest.raises(refresh_data.RentSourceError, match=message):
+        refresh_data.convert_rents(source)
+
+
+def test_main_writes_the_dashboard_json(tmp_path, capsys):
+    """The command should save cleaned data below the chosen project folder."""
+    source = write_csv(
+        tmp_path / "Zip_zori_uc_sfrcondomfr_sm_month.csv", [sample_row()]
     )
-    assert result.returncode != 0
-    assert "No Greater Seattle ZIP codes" in result.stderr
-    assert payload is None
-
-
-def test_short_zip_padded_pattern(tmp_path):
-    """
-    author: flora3330
-    reviewer: jzhengnb
-    category: pattern test
-    """
-    # Check that every ZIP is 5 digits, including a ZIP with leading zeros.
-    rows = [make_row(zip_code="501"), make_row(zip_code="98105")]
-    result, payload = run_refresh(tmp_path, rows)
-    assert result.returncode == 0, result.stderr
-
-    returned_zips = {loc["zip"] for loc in payload["locations"]}
-    assert "00501" in returned_zips
-    assert "98105" in returned_zips
-    assert len(payload["locations"]) == 2
-
-    for loc in payload["locations"]:
-        assert len(loc["zip"]) == 5 and loc["zip"].isdigit()
+    refresh_data.main(source, tmp_path)
+    output = tmp_path / "data" / "zori_seattle.json"
+    saved = json.loads(output.read_text(encoding="utf-8"))
+    assert saved["locations"][0]["zip"] == "98103"
+    assert "Updated 1 ZIP codes" in capsys.readouterr().out

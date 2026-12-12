@@ -94,7 +94,7 @@ For an existing Conda environment, install the new dependency with `conda instal
 | Team member | Contributions |
 | --- | --- |
 | Shuhua Xu | Set up the project structure and contributed to the user stories and component design. Developed rent trend and comparison features, refactored the dashboard into Python modules, and refined the rent map and budget results UI. Added data-conversion scripts, pytest coverage, and Ruff linting in GitHub Actions. |
-| Donald Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, and contributed data-refresh tests and CI fixes. |
+| Donald Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, and contributed data-refresh tests  |
 | Jiwei Zheng | Developed the initial web dashboard with interactive map design, rent trend, and output cvs for visualization, updated the use cases and other design documents, and contributed tests and environment configuration. Created and updated README.|
 | Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent data refresh workflow. |
 
@@ -106,4 +106,4 @@ We drafted pytest cases, and used AI to verify our ideas will cover most cases i
 
 Based on our initial implementation of the python functions, AI assisted us to format and implement html code because we think implementing python functions is more important than display them in html. 
 
-
+During the process of designing the dashboard, we made specialized designs for trends, Maps, sorting order, search format, and display format. These UI design parts were independently completed by the team members, while only the code implementation part was debugged and improved with the help of AI

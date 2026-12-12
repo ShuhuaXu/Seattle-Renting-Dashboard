@@ -28,7 +28,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "ruff==0.15.0"]
+dev = ["pytest", "pytest-cov", "ruff==0.15.0", "pyshp>=2.3", "shapely>=2.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

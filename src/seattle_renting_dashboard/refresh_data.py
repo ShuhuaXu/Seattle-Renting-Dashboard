@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Zillow ZIP-level single-family/condo ZORI into dashboard JSON.
+"""Turn a Zillow rent file into data used by the dashboard.
 
 Read an original Zillow Research CSV or the archived Apple Numbers workbook,
 keep the Seattle metro series, and write data/zori_seattle.json. The optional
@@ -13,7 +13,7 @@ import pathlib
 import re
 from datetime import date
 
-# Source: Zillow Research, ZIP-level ZORI for single-family homes and condos.
+# Zillow Research publishes the original rent data at this address.
 SOURCE_URL = "https://www.zillow.com/research/data/"
 METRO = "Seattle-Tacoma-Bellevue, WA"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -21,13 +21,15 @@ REQUIRED_FIELDS = ("RegionID", "RegionName", "State", "City", "Metro", "CountyNa
 
 
 class RentSourceError(ValueError):
-    """Report a missing dependency or an unsupported rent source format."""
+    """Explain why a rent source file cannot be read."""
 
 
 def numbers_text(value):
-    """Normalize workbook cells to the same strings used by the CSV reader."""
+    """Turn one spreadsheet value into plain text."""
+    # Empty spreadsheet cells become empty text.
     if value is None:
         return ""
+    # Dates use the same form as Zillow's CSV columns.
     if isinstance(value, date):
         return value.strftime("%Y-%m-%d")
     if isinstance(value, float) and value.is_integer():
@@ -36,25 +38,33 @@ def numbers_text(value):
 
 
 def read_numbers(source):
-    """Find the Zillow table and yield its header followed by normalized rows."""
+    """Read rows from an Apple Numbers file."""
+    # Numbers support is optional because most users download CSV files.
     try:
         from numbers_parser import Document
     except ImportError as error:
-        raise RentSourceError("Install numbers-parser to read .numbers files.") from error
+        raise RentSourceError(
+            "Install numbers-parser to read .numbers files."
+        ) from error
 
+    # Search every sheet until the Zillow column names appear.
     for sheet in Document(source).sheets:
         for table in sheet.tables:
             rows = table.iter_rows(values_only=True)
             header = [numbers_text(value).strip() for value in next(rows, ())]
             if set(REQUIRED_FIELDS).issubset(header):
+                # Return the header first, just like csv.reader does.
                 yield header
                 yield from ([numbers_text(value) for value in row] for row in rows)
                 return
-    raise RentSourceError("No Zillow table with the required fields was found in the workbook.")
+    raise RentSourceError(
+        "No Zillow table with the required fields was found in the workbook."
+    )
 
 
 def read_source(source):
-    """Yield input rows from the original CSV or the archived Numbers file."""
+    """Read rows from a supported Zillow file."""
+    # The file ending tells us which reader to use.
     suffix = source.suffix.lower()
     if suffix == ".csv":
         with source.open(newline="", encoding="utf-8-sig") as file:
@@ -66,57 +76,63 @@ def read_source(source):
 
 
 def convert_rents(source):
-    """Convert a Zillow CSV or Numbers workbook to the dashboard's data format.
+    """Build clean dashboard data from a Zillow rent file.
 
     Return the source metadata, a chronological list of months, and one rent
     series per Seattle-area ZIP. Each element in a rent series corresponds to
     the month at the same position in the list.
     """
-    # Both file formats yield a header row followed by observation rows.
+    # The first row names the columns in either file format.
     rows = read_source(source)
     fields = next(rows, [])
+    # Required location columns must be present before conversion starts.
     missing = [field for field in REQUIRED_FIELDS if field not in fields]
     if missing:
         raise RentSourceError("Missing required CSV fields: " + ", ".join(missing))
-    # Zillow stores each month in its own ISO-date column. Sorting those
-    # headers keeps every series in chronological order.
-    dates = sorted(field for field in fields if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", field))
+    # Each rent month has its own column. Sorting keeps the months in order.
+    dates = sorted(
+        field for field in fields if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", field)
+    )
     if not dates:
         raise RentSourceError("Could not find any monthly date columns.")
 
-    # Filter the nationwide source to Washington ZIPs in the Zillow metro.
+    # Only keep Washington ZIP codes in the Seattle metro area.
     items = []
     for values in rows:
+        # Pair each cell with the name from the header row.
         row = dict(zip(fields, values))
+        # The source includes the whole country, so skip other metro areas.
         if row.get("State") != "WA" or row.get("Metro") != METRO:
             continue
         zip_code = row.get("RegionName", "").strip()
+        # ZIP codes must contain digits only.
         if not zip_code.isdigit():
             continue
-        # Preserve the month positions even when a price is blank or invalid.
-        # Python None becomes null in the JSON output.
+        # Keep a blank space for any month that has no valid rent.
         rents = []
         for month in dates:
             raw = (row.get(month) or "").strip()
             try:
+                # Keep cents, but use None when the cell cannot be read.
                 rent = round(float(raw), 2) if raw else None
             except ValueError:
                 rent = None
             rents.append(rent)
-        # Keep only ZIPs with at least one observation. Store ZIPs as
-        # five-character strings so leading zeros survive the conversion.
+        # Keep ZIP codes that have at least one known rent.
         if any(rent is not None for rent in rents):
-            items.append({
-                "zip": zip_code.zfill(5),
-                "city": row.get("City") or "",
-                "county": (row.get("CountyName") or "").removesuffix(" County"),
-                "metro": METRO,
-                "regionId": int(row.get("RegionID") or 0),
-                "rents": rents,
-            })
+            items.append(
+                {
+                    "zip": zip_code.zfill(5),
+                    "city": row.get("City") or "",
+                    "county": (row.get("CountyName") or "").removesuffix(" County"),
+                    "metro": METRO,
+                    "regionId": int(row.get("RegionID") or 0),
+                    "rents": rents,
+                }
+            )
     if not items:
         raise RentSourceError("No Greater Seattle ZIP codes with values found.")
-    # Keep output order stable and include the source metadata with the data.
+    # A stable order makes the saved file easy to compare and review.
     items.sort(key=lambda item: (item["city"], item["zip"]))
     return {
         "title": "Greater Seattle ZIP-level Zillow Observed Rent Index",
@@ -130,24 +146,33 @@ def convert_rents(source):
 
 
 def main(source=None, root=None):
-    """Read the source and write the processed rent data below the project root."""
+    """Save cleaned rent data in the project's data folder."""
+    # A caller may pass a path directly, or the command line can provide it.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=pathlib.Path)
     if source is None:
         source = parser.parse_args().source
     source = pathlib.Path(source)
     if "sfrcondomfr" not in source.name.lower():
-        parser.error("Expected a matching ZIP-level single-family / condo ZORI series CSV or Numbers file (sfrcondomfr).")
+        # This name identifies Zillow's single-family and condo rent series.
+        parser.error(
+            "Expected a matching ZIP-level single-family / condo ZORI series CSV or Numbers file (sfrcondomfr)."
+        )
     try:
         payload = convert_rents(source)
     except RentSourceError as error:
         parser.error(str(error))
 
+    # Create the data folder before writing the dashboard file.
     output = pathlib.Path(ROOT if root is None else root) / "data"
     output.mkdir(exist_ok=True)
-    (output / "zori_seattle.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    (output / "zori_seattle.json").write_text(
+        json.dumps(payload, separators=(",", ":")), encoding="utf-8"
+    )
     dates = payload["dates"]
-    print(f"Updated {len(payload['locations'])} ZIP codes, {len(dates)} monthly periods ({dates[0]} to {dates[-1]}).")
+    print(
+        f"Updated {len(payload['locations'])} ZIP codes, {len(dates)} monthly periods ({dates[0]} to {dates[-1]})."
+    )
 
 
 if __name__ == "__main__":
