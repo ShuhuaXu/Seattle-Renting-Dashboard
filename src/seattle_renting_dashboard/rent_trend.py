@@ -4,7 +4,7 @@ import argparse
 import json
 from datetime import date
 from pathlib import Path
-from statistics import median, pstdev
+from statistics import median
 from sysconfig import get_path
 
 import plotly.graph_objects as go
@@ -22,29 +22,74 @@ MONTHLY_YOY = "Monthly YoY change (%)"
 
 # These helpers make dates and prices easy to read.
 def month_label(value):
-    """Write a saved date as a short month and year."""
+    """Format a date as a short month and year.
+
+    Args:
+        value: ISO date string, e.g. "2026-09-30".
+
+    Returns:
+        str such as "Sep 2026".
+
+    Raises:
+        ValueError: Invalid ISO date.
+    """
     # Stored dates use YYYY-MM-DD, which date.fromisoformat understands.
     return date.fromisoformat(value).strftime("%b %Y")
 
 
 def dollars(value):
-    """Write a rent value as dollars."""
+    """Format rent as whole dollars.
+
+    Args:
+        value: int, float, or None. Rent in $.
+
+    Returns:
+        str such as "$1,800", or "No data" for None.
+    """
     # Missing rents need a label instead of a dollar amount.
     return "No data" if value is None else f"${value:,.0f}"
 
 
 def load_rent_data(path=DATA_PATH):
-    """Read rent data from a JSON file."""
+    """Read ZIP-level rent data from JSON.
+
+    Args:
+        path: str or Path. Defaults to the bundled dataset.
+
+    Returns:
+        dict with dates, locations, and source metadata. Each ZIP record's
+        rents[i] is the rent in $ for dates[i], or None.
+
+    Raises:
+        OSError: File cannot be read.
+        ValueError: Invalid JSON.
+    """
     # UTF-8 keeps city names and punctuation safe.
     with Path(path).open(encoding="utf-8") as source:
         return json.load(source)
 
 
 def get_rent_trend(data, zip_code, months=12):
-    """Return recent dates and rents for one ZIP code.
+    """Return the latest rent history for one ZIP.
 
-    ZIP codes are strings. The window includes missing months as None.
-    A window larger than the dataset returns the full history.
+    Args:
+        data: dict with ISO dates and locations containing zip and rents.
+            Each rents[i] is the rent in $ for dates[i], or None.
+        zip_code: str, with leading zeros preserved.
+        months: Positive int.
+
+    Returns:
+        List of (date, rent) pairs, oldest first. Short histories are returned in full.
+
+    Raises:
+        ValueError: Invalid month count.
+        KeyError: Missing ZIP or required key.
+
+    Examples:
+        >>> data = {"dates": ["2026-02-28", "2026-03-31"],
+        ...         "locations": [{"zip": "98103", "rents": [None, 1900.0]}]}
+        >>> get_rent_trend(data, "98103", months=1)
+        [('2026-03-31', 1900.0)]
     """
     # Booleans and decimal values should not count as month numbers.
     if type(months) is not int or months < 1:
@@ -61,7 +106,17 @@ def get_rent_trend(data, zip_code, months=12):
 
 
 def index_rent_trend(trend):
-    """Compare every rent with a starting value of 100."""
+    """Set the first observed rent to 100 and scale the rest.
+
+    Args:
+        trend: Sequence of (ISO date, rent in $ or None) pairs.
+
+    Returns:
+        List of (date, index) pairs. Missing values stay None.
+
+    Raises:
+        ValueError: The first observed rent is absent or nonpositive.
+    """
     # Use the first known rent, even if the history starts with blanks.
     baseline = next((rent for _, rent in trend if rent is not None), None)
     if baseline is None or baseline <= 0:
@@ -74,7 +129,19 @@ def index_rent_trend(trend):
 
 
 def plot_rent_trend(trend, zip_code, indexed=False):
-    """Draw one ZIP code's rent history."""
+    """Plot one ZIP's rent by month. Missing rents leave gaps.
+
+    Args:
+        trend: Sequence of (ISO date, rent in $ or None) pairs.
+        zip_code: ZIP string for the chart title.
+        indexed: bool. Use an index starting at 100 instead of rent in $.
+
+    Returns:
+        Plotly Figure.
+
+    Raises:
+        ValueError: Indexed mode needs a positive first recorded rent.
+    """
     # Indexing is optional because some users want real dollar values.
     if indexed:
         trend = index_rent_trend(trend)
@@ -101,50 +168,68 @@ def plot_rent_trend(trend, zip_code, indexed=False):
 
 # These helpers compare several ZIP codes on one chart.
 def annual_change(rents, month):
-    """Calculate the rent change from one year earlier."""
-    # A yearly comparison needs both the current rent and last year's rent.
+    """Compare a month's rent with the same month one year earlier.
+
+    Args:
+        rents: Sequence of monthly rents in $ or None, oldest first.
+        month: Zero-based month index.
+
+    Returns:
+        float, e.g. 10.0 for +10%, or None if data is missing or the prior rent is zero.
+    """
     if month < 12 or rents[month] is None or not rents[month - 12]:
         return None
     return (rents[month] / rents[month - 12] - 1) * 100
 
 
 def make_trend(locations, dates, selected_zips, month, span, metric):
-    """Draw rent histories for several ZIP codes."""
-    # Start with an empty chart and add one line per ZIP.
+    """Plot monthly rent trends for selected ZIPs or a regional median.
+
+    The x-axis shows months. Each line shows rent in $, change from the same
+    month last year (%), or rent indexed to 100 at its first observed month.
+    For example, $1,800 followed by $1,980 plots as 100 and 110 in indexed mode.
+
+    Args:
+        locations: Dict keyed by ZIP or series ID. Each record has rents in $
+            or None, plus a display label or city.
+        dates: ISO dates. dates[i] is the month for rents[i].
+        selected_zips: Keys in locations to plot, one line per key.
+        month: Index in dates of the last month shown.
+        span: Maximum months shown, including the last month.
+        metric: Rent ($), Monthly YoY change, Annual change (%), or Indexed (100).
+
+    Returns:
+        Plotly Figure. Missing values leave gaps. Lines with no values are omitted.
+    """
     figure = go.Figure()
-    start = max(0, month + 1 - span)
+    stop = month + 1
+    start = max(0, stop - span)
+    chart_dates = dates[start:stop]
+    indexed = metric == "Indexed (100)"
     is_yoy = metric in {MONTHLY_YOY, "Annual change (%)"}
     for zip_code in selected_zips:
-        # Read only the dates that belong in the selected time window.
         location = locations[zip_code]
         rents = location["rents"]
-        trend = list(zip(dates[start : month + 1], rents[start : month + 1]))
-        # Year-over-year mode replaces rents with percent changes.
-        if is_yoy:
-            trend = [
-                (dates[i], annual_change(rents, i)) for i in range(start, month + 1)
-            ]
-        # Indexed mode makes differently priced ZIP codes easy to compare.
-        if metric == "Indexed (100)":
-            first_rent = next((rent for _, rent in trend if rent is not None), None)
-            if first_rent is None or first_rent <= 0:
-                continue
-            trend = index_rent_trend(trend)
-        # Do not add an empty line to the legend.
-        if not any(value is not None for _, value in trend):
+        values = (
+            [annual_change(rents, i) for i in range(start, stop)]
+            if is_yoy else rents[start:stop]
+        )
+        observations = [value for value in values if value is not None]
+        if not observations or (indexed and observations[0] <= 0):
             continue
+        if indexed:
+            values = [value for _, value in index_rent_trend(list(zip(chart_dates, values)))]
         figure.add_trace(
             go.Scatter(
-                x=[day for day, _ in trend],
-                y=[value for _, value in trend],
+                x=chart_dates,
+                y=values,
                 name=location.get("label") or f"{zip_code} · {location['city']}",
                 mode="lines+markers"
-                if sum(value is not None for _, value in trend) == 1
+                if len(observations) == 1
                 else "lines",
                 connectgaps=False,
             )
         )
-    # All lines share the same clean chart layout.
     figure.update_layout(
         height=370,
         margin={"l": 12, "r": 16, "t": 36, "b": 12},
@@ -163,83 +248,36 @@ def make_trend(locations, dates, selected_zips, month, span, metric):
 
 
 def snapshot_comparison(locations, selected_zips, month):
-    """Compare rents for one month with the cheapest ZIP code."""
-    # Ignore missing rents when finding the cheapest ZIP.
-    cheapest = min(
-        (
-            rent
-            for code in selected_zips
-            if (rent := locations[code]["rents"][month]) is not None
-        ),
-        default=None,
-    )
-    # Build one easy-to-read comparison row per ZIP.
+    """Compare each ZIP with the cheapest selected rent that month.
+
+    Args:
+        locations: Dict keyed by ZIP, with city and rents.
+        selected_zips: ZIP strings in display order.
+        month: Index of the month to compare.
+
+    Returns:
+        Rows with ZIP, city, monthly rent, monthly difference, and annualized
+        difference (12 × rounded monthly difference). Missing rents stay None.
+    """
+    selected_rents = [(code, locations[code]["rents"][month]) for code in selected_zips]
+    cheapest = min((rent for _, rent in selected_rents if rent is not None), default=None)
+
     rows = []
-    for code in selected_zips:
-        location = locations[code]
-        rent = location["rents"][month]
+    for code, rent in selected_rents:
         difference = None if rent is None else round(rent - cheapest, 2)
-        rows.append(
-            {
-                "ZIP": code,
-                "City": location["city"],
-                "Monthly rent": rent,
-                "Monthly difference": difference,
-                "Annualized difference": None
-                if difference is None
-                else round(12 * difference, 2),
-            }
-        )
+        annualized = None if difference is None else round(12 * difference, 2)
+        rows.append({
+            "ZIP": code,
+            "City": locations[code]["city"],
+            "Monthly rent": rent,
+            "Monthly difference": difference,
+            "Annualized difference": annualized,
+        })
     return rows
 
 
-def period_statistics(locations, dates, selected_zips, start, end):
-    """Summarize how rents changed during a time period."""
-    # Each ZIP receives its own summary row.
-    rows = []
-    for code in selected_zips:
-        rents = locations[code]["rents"][start : end + 1]
-        # Growth needs a rent at both the start and the end.
-        growth = None
-        if start < end and rents[0] and rents[-1] is not None:
-            growth = (rents[-1] / rents[0] - 1) * 100
-
-        # Monthly changes only use two neighboring months.
-        # Pair each rent with the rent from the month before it.
-        changes = [
-            ((after / before - 1) * 100, dates[start + offset])
-            for offset, (before, after) in enumerate(zip(rents, rents[1:]), start=1)
-            if before and after is not None
-        ]
-        # The largest move may be either an increase or a decrease.
-        largest, largest_month = max(
-            changes, key=lambda item: abs(item[0]), default=(None, None)
-        )
-        rows.append(
-            {
-                "ZIP": code,
-                "City": locations[code]["city"],
-                "Period growth (%)": growth,
-                "Monthly volatility (pp)": pstdev(change for change, _ in changes)
-                if len(changes) >= 2
-                else None,
-                "Largest monthly move (%)": largest,
-                "Month of largest move": largest_month,
-                "Observed months": sum(rent is not None for rent in rents),
-            }
-        )
-    # ZIP codes with known growth appear before incomplete rows.
-    return sorted(
-        rows,
-        key=lambda row: (
-            row["Period growth (%)"] is None,
-            -(row["Period growth (%)"] or 0),
-        ),
-    )
-
-
 def show_metric_info():
-    """Explain the choices shown above the rent chart."""
+    """Explain the trend chart metrics in a popover."""
     import streamlit as st
 
     # A popover keeps the explanation nearby without taking much space.
@@ -254,10 +292,18 @@ def show_metric_info():
 
 
 def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
-    """Show rent changes for selected ZIP codes or the whole region."""
+    """Render the trends and selected-ZIP comparison.
+
+    Args:
+        regional: List of ZIP records with zip, city, and rents.
+        dates: List of ISO month-end dates.
+        start: Index in dates of the first month on the trend chart.
+        month: Index in dates marked on the chart and used in the comparison.
+        budget: int in $ or None.
+        compare_zips: bool. Plot ZIPs individually instead of the regional median.
+    """
     import streamlit as st
 
-    # The heading and metric menu share one row.
     heading, metric_control = st.columns([1, 1], vertical_alignment="center")
     with heading.container(horizontal=True, vertical_alignment="center", gap="small"):
         st.subheader("Rent trends", width="content")
@@ -267,11 +313,9 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
         ["Rent ($)", MONTHLY_YOY, "Indexed (100)"],
         label_visibility="collapsed",
     )
-    # Selected ZIP codes get separate lines.
     if compare_zips:
         locations = {location["zip"]: location for location in regional}
     else:
-        # With no selection, show the middle rent across the whole region.
         periods = zip(*(location["rents"] for location in regional))
         rents = []
         for period in periods:
@@ -283,9 +327,7 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
 
     end = len(dates) - 1
     chart = make_trend(locations, dates, locations, end, end - start + 1, metric)
-    # Only draw the chart when at least one useful line exists.
     if chart.data:
-        # A dashed line shows the budget on dollar charts.
         if budget is not None and metric == "Rent ($)":
             chart.add_hline(
                 y=budget,
@@ -300,7 +342,6 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
     else:
         st.info("No observations are available for this metric and date range.")
 
-    # Detailed comparison rows only make sense for selected ZIP codes.
     if not compare_zips or not locations:
         return
     with st.expander("Rent comparison"):
@@ -320,8 +361,7 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
 
 
 def main():
-    """Save one ZIP code's rent chart as an HTML file."""
-    # Read the ZIP code and chart options from the command line.
+    """Save a ZIP's rent chart as HTML using CLI arguments."""
     parser = argparse.ArgumentParser()
     parser.add_argument("zip_code", help="Five-digit ZIP code, e.g. 98105")
     parser.add_argument("--months", type=int, default=12)

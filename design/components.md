@@ -16,9 +16,9 @@ This document maps the three [implemented use cases](use_cases.md) to the module
 
 ## Rent trends and comparison
 
-- **Responsibility.** `rent_trend.py` loads rent histories, plots time series, and computes indexed rent, year-over-year change, monthly and annualized rent differences, period growth, and monthly volatility.
-- **Interactions.** The map can add ZIPs to the comparison. A shared end month and a trend start month define the chart and statistics. Missing observations remain gaps, and unavailable statistics are blank.
-- **Checks.** `test_rent_trend.py` covers trend plotting, indexing, and invalid inputs. `test_use_cases.py` checks the rent comparison baseline and ensures gaps do not count as consecutive changes.
+- **Responsibility.** `rent_trend.py` loads rent histories, plots time series, and computes indexed rent, year-over-year change, and monthly and annualized rent differences.
+- **Interactions.** The search selection controls which ZIPs appear in the chart and comparison. The chart shows the chosen time range, and missing observations appear as gaps.
+- **Checks.** `test_rent_trend.py` covers trend plotting, indexing, and invalid inputs. `test_rent_trend_extended.py` checks the rent comparison baseline.
 
 ## ZIP directory and research export
 

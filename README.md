@@ -22,6 +22,8 @@ Run the dashboard command from the repository root. The library example uses the
 
 ## Quick start
 
+The dashboard uses the bundled rent dataset. Run `refresh_data.py` only when you want to update it with a newer Zillow CSV.
+
 ```bash
 python -m streamlit run src/seattle_renting_dashboard/dashboard.py --server.address 127.0.0.1 --server.port 8501
 ```
@@ -29,19 +31,19 @@ python -m streamlit run src/seattle_renting_dashboard/dashboard.py --server.addr
 Open [the dashboard at localhost:8501](http://localhost:8501/). For the example below, select **98103 · Seattle** and **98004 · Bellevue**, enter a monthly budget of **$3,000**, and choose **View results**.
 
 <p align="center">
-  <img src="images/step1.png" alt="Welcome screen with ZIP and budget inputs" width="600">
+  <img src="examples/step1.png" alt="Welcome screen with ZIP and budget inputs" width="600">
 </p>
 
 On the results page, you can change the ZIP codes, budget, and county. Choose a time range for the map slider and trend chart. Use **Selected month** to choose the map snapshot and the end month for budget results.
 
 <p align="center">
-  <img src="images/step2.png" alt="Filters for ZIP codes, monthly budget, county, time range, and selected month" width="600">
+  <img src="examples/step2.png" alt="Filters for ZIP codes, monthly budget, county, time range, and selected month" width="600">
 </p>
 
 **Budget results** lists the months at or below budget in the 12 months ending at **Selected month**. The summary shows how many months each ZIP met the budget. The screenshot shows the table sorted newest first. You can also sort by city, ZIP, or rent.
 
 <p align="center">
-  <img src="images/step3.png" alt="Budget summary and monthly rent table for Seattle and Bellevue, sorted newest first" width="600">
+  <img src="examples/step3.png" alt="Budget summary and monthly rent table for Seattle and Bellevue, sorted newest first" width="600">
 </p>
 
 Choose **Browse all ZIP codes** to start without filters or **Start over** to clear the search and return to the welcome screen.
@@ -53,7 +55,7 @@ Choose **Browse all ZIP codes** to start without filters or **Start over** to cl
 The map shows typical rents for the selected month. Larger, darker blue dots indicate higher rents. Gray dots indicate missing data for the selected month. The map uses OpenStreetMap when available, and **Offline map** switches to the bundled basemap.
 
 <p align="center">
-  <img src="images/step4.png" alt="Seattle-area rent map with blue ZIP markers, a gradient scale, and the Offline map switch" width="600">
+  <img src="examples/step4.png" alt="Seattle-area rent map with blue ZIP markers, a gradient scale, and the Offline map switch" width="600">
 </p>
 
 ### Rent trends and comparison
@@ -61,7 +63,7 @@ The map shows typical rents for the selected month. Larger, darker blue dots ind
 The chart shows the selected ZIPs or the median across matching ZIPs. Choose monthly rent, year-over-year change, or relative change indexed to 100. The screenshot shows Seattle and Bellevue's monthly rents with the $3,000 budget marked by a dashed line.
 
 <p align="center">
-  <img src="images/step5.png" alt="Monthly rent trends for Seattle and Bellevue with a dashed $3,000 budget line" width="600">
+  <img src="examples/step5.png" alt="Monthly rent trends for Seattle and Bellevue with a dashed $3,000 budget line" width="600">
 </p>
 
 Below the chart, expand **Rent comparison** to see each selected ZIP's rent for the selected month. The differences are measured against the lowest available rent among those ZIPs. The annualized difference is the monthly difference multiplied by 12.

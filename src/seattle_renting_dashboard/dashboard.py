@@ -36,7 +36,7 @@ BRAND_BLUE = "#0b4ddb"
 
 
 def inject_styles():
-    """Give the whole dashboard one clear visual style."""
+    """Apply the dashboard's Streamlit styles."""
     # Streamlit accepts CSS through a small HTML block.
     st.html(f"""
     <style>
@@ -93,7 +93,21 @@ def inject_styles():
 
 @st.cache_data
 def load_files(rent_path, boundaries_path, modified):
-    """Read the rent data and ZIP code borders from disk."""
+    """Load and cache the rent and boundary files.
+
+    Args:
+        rent_path: str or Path to the rent JSON.
+        boundaries_path: str or Path to the ZIP GeoJSON.
+        modified: Pair of file modification times in nanoseconds.
+
+    Returns:
+        (rent data dict, list of ZIP features).
+
+    Raises:
+        OSError: A file cannot be read.
+        ValueError: Invalid JSON.
+        KeyError: Missing GeoJSON features.
+    """
     # The modified value is part of Streamlit's cache key.
     data = load_rent_data(rent_path)
     # Border data is plain GeoJSON stored beside the rent data.
@@ -102,13 +116,14 @@ def load_files(rent_path, boundaries_path, modified):
 
 
 def initial_preferences(locations):
-    """Restore saved search choices from the page address."""
-    # Ignore ZIP codes that are not in the current dataset.
-    zips = list(
-        dict.fromkeys(
-            code for code in st.query_params.get_all("zip") if code in locations
-        )
-    )
+    """Initialize the session from the URL, keeping existing widget state.
+
+    Args:
+        locations: Dict keyed by valid ZIP strings.
+    """
+    requested_zips = st.query_params.get_all("zip")
+    valid_zips = (code for code in requested_zips if code in locations)
+    zips = list(dict.fromkeys(valid_zips))
     # A bad budget in the address should not break the page.
     try:
         budget = int(st.query_params.get("budget", ""))
@@ -124,16 +139,18 @@ def initial_preferences(locations):
 
 
 def save_search(zips, budget):
-    """Save the current search choices in the page address."""
-    # Empty budgets are stored as empty text instead of the word None.
+    """Save changed search settings in the URL.
+
+    Args:
+        zips: list[str] in selection order.
+        budget: int in $ or None.
+    """
     budget_value = str(budget) if budget is not None else ""
-    # Only update the address when something actually changed.
     if (
         st.query_params.get("setup") != "1"
         or st.query_params.get_all("zip") != zips
         or st.query_params.get("budget", "") != budget_value
     ):
-        # Add optional choices only when the user selected them.
         params = {"setup": "1"}
         if zips:
             params["zip"] = zips
@@ -143,7 +160,7 @@ def save_search(zips, budget):
 
 
 def start_over():
-    """Clear the search and return to the welcome page."""
+    """Clear search state and the URL to reopen the welcome page."""
     # Reset the four values used by the main dashboard.
     st.session_state.setup_done = False
     st.session_state.search_zips = []
@@ -154,7 +171,16 @@ def start_over():
 
 
 def zip_picker(locations, key, on_change=None):
-    """Show a box where people can choose ZIP codes."""
+    """Render the ZIP and city selector.
+
+    Args:
+        locations: Dict keyed by ZIP, with a city string in each record.
+        key: Streamlit widget key.
+        on_change: Optional zero-argument callback.
+
+    Returns:
+        list[str] of selected ZIPs.
+    """
     # Show the city beside each ZIP so the list is easier to scan.
     return st.multiselect(
         "ZIP codes",
@@ -167,7 +193,14 @@ def zip_picker(locations, key, on_change=None):
 
 
 def budget_picker(key):
-    """Show a box where people can enter a rent budget."""
+    """Render the monthly budget input.
+
+    Args:
+        key: Streamlit widget key.
+
+    Returns:
+        int in $ (1 to 100,000), or None if blank.
+    """
     # None means that the user does not want a budget filter.
     return st.number_input(
         "Max monthly rent ($)",
@@ -181,7 +214,12 @@ def budget_picker(key):
 
 
 def welcome(locations, source_url):
-    """Show the first search form before the main dashboard."""
+    """Render the welcome form and save the search on submit.
+
+    Args:
+        locations: ZIP records for zip_picker().
+        source_url: Zillow attribution URL.
+    """
     # Keep the first form narrow and centered on wide screens.
     with st.container(horizontal=True, horizontal_alignment="center"):
         with st.container(width=560, gap="medium", key="welcome_card"):
@@ -198,28 +236,38 @@ def welcome(locations, source_url):
                     "View results", type="primary", width="stretch"
                 )
             st.caption(f"[Data Provided by Zillow Group]({source_url})")
-    # Both buttons open the dashboard with slightly different choices.
-    if submit or browse_all:
-        if browse_all:
-            zips, budget = [], None
-        st.session_state.setup_done = True
-        st.session_state.search_zips = zips
-        st.session_state.budget = budget
-        st.session_state.focused_zip = ""
-        save_search(zips, budget)
-        # Rerun once so the main dashboard appears immediately.
-        st.rerun()
+    if not (submit or browse_all):
+        return
+
+    if browse_all:
+        zips, budget = [], None
+    st.session_state.setup_done = True
+    st.session_state.search_zips = zips
+    st.session_state.budget = budget
+    st.session_state.focused_zip = ""
+    save_search(zips, budget)
+    # Rerun once so the main dashboard appears immediately.
+    st.rerun()
 
 
 def change_zips():
-    """Reset map choices after the ZIP code search changes."""
+    """Reset map focus and the county filter when ZIPs change."""
     # A previous map focus may no longer belong to the new search.
     st.session_state.focused_zip = ""
     st.session_state.county = "All counties"
 
 
 def show_budget_summary(regional, selected_zips, dates, month, budget, fits):
-    """Explain how many months fit the chosen budget."""
+    """Show how many months each selected ZIP met the budget.
+
+    Args:
+        regional: List of filtered ZIP records with zip and city.
+        selected_zips: Collection of ZIP strings to summarize.
+        dates: List of ISO month-end dates.
+        month: Index in dates of the final month counted toward the budget.
+        budget: int in $.
+        fits: Dict of ZIP to (date, rent) pairs within budget.
+    """
     # The summary always covers at most the most recent twelve months.
     start = max(0, month - 11)
     period = f"{month_label(dates[start])} – {month_label(dates[month])}"
@@ -235,7 +283,14 @@ def show_budget_summary(regional, selected_zips, dates, month, budget, fits):
 
 
 def show_budget_results(regional, month, budget, fits):
-    """Show rent results in a small table."""
+    """Render the monthly rent snapshot or sortable budget results.
+
+    Args:
+        regional: List of records with zip, city, and rents.
+        month: Index of the month whose rent appears in the table.
+        budget: int in $, or None for the snapshot view.
+        fits: Dict of ZIP to (date, rent) pairs, or None without a budget.
+    """
     # These settings keep the table compact inside its card.
     row_height = 32
     rent_column = {"Rent": st.column_config.NumberColumn(format="dollar", width=82)}
@@ -270,56 +325,39 @@ def show_budget_results(regional, month, budget, fits):
         }
         empty_message = "No months within budget for this search."
 
-    # A real table is clearer than an empty grid.
-    if rows:
-        # The table uses its natural height. The card handles any scrolling.
-        st.html("""
-        <style>
-            [data-testid="stLayoutWrapper"]:has(> .st-key-budget_table) {
-                min-height: 0;
-                overflow-y: auto;
-            }
-        </style>
-        """)
-        with st.container(key="budget_table", gap=None):
-            st.dataframe(
-                pd.DataFrame(rows),
-                hide_index=True,
-                height="content",
-                row_height=row_height,
-                column_config=columns,
-            )
-    else:
+    if not rows:
         st.info(empty_message)
-
-
-def main():
-    """Open the welcome page or the main rent dashboard."""
-    # Page settings must be set before drawing other Streamlit elements.
-    st.set_page_config(page_title="Seattle Renting Dashboard", layout="wide")
-    inject_styles()
-    # Stop with a useful message if a local data file is missing or broken.
-    try:
-        modified = (DATA_PATH.stat().st_mtime_ns, BOUNDARIES.stat().st_mtime_ns)
-        data, features = load_files(str(DATA_PATH), str(BOUNDARIES), modified)
-    except (OSError, ValueError, KeyError) as error:
-        st.error(f"Could not load the dashboard data: {error}")
         return
 
-    # A ZIP dictionary makes later lookups simple and fast.
-    locations = {item["zip"]: item for item in data["locations"]}
-    initial_preferences(locations)
-    # New visitors see the short welcome form first.
-    if not st.session_state.setup_done:
-        welcome(locations, data["sourceUrl"])
-        return
+    # The table uses its natural height. The card handles any scrolling.
+    st.html("""
+    <style>
+        [data-testid="stLayoutWrapper"]:has(> .st-key-budget_table) {
+            min-height: 0;
+            overflow-y: auto;
+        }
+    </style>
+    """)
+    with st.container(key="budget_table", gap=None):
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            height="content",
+            row_height=row_height,
+            column_config=columns,
+        )
 
-    # The title and reset button share the top row.
-    title, restart = st.columns([5, 1], vertical_alignment="center")
-    title.title("Seattle Renting Dashboard")
-    restart.button("Start over", on_click=start_over, width="stretch")
 
-    dates = data["dates"]
+def show_search_filters(locations, dates):
+    """Render the filters and save the search in the URL.
+
+    Args:
+        locations: Dict keyed by ZIP, with city and county in each record.
+        dates: List of ISO month-end dates, oldest first.
+
+    Returns:
+        (ZIP list, budget or None, county, trend start index, snapshot index).
+    """
     counties = sorted({item["county"] for item in locations.values() if item["county"]})
     # Search, budget, county, and time controls live in one card.
     with st.container(key="search_card", gap="medium"):
@@ -349,8 +387,35 @@ def main():
             value=len(dates) - 1,
             format_func=lambda index: month_label(dates[index]),
         )
+    return zips, budget, county, start, month
 
-    # The county filter decides which ZIP codes can appear below.
+
+def main():
+    """Render the welcome page or the dashboard for the current session."""
+    # Page settings must be set before drawing other Streamlit elements.
+    st.set_page_config(page_title="Seattle Renting Dashboard", layout="wide")
+    inject_styles()
+    # Stop with a useful message if a local data file is missing or broken.
+    try:
+        modified = (DATA_PATH.stat().st_mtime_ns, BOUNDARIES.stat().st_mtime_ns)
+        data, features = load_files(str(DATA_PATH), str(BOUNDARIES), modified)
+    except (OSError, ValueError, KeyError) as error:
+        st.error(f"Could not load the dashboard data: {error}")
+        return
+
+    locations = {item["zip"]: item for item in data["locations"]}
+    initial_preferences(locations)
+    if not st.session_state.setup_done:
+        welcome(locations, data["sourceUrl"])
+        return
+
+    title, restart = st.columns([5, 1], vertical_alignment="center")
+    title.title("Seattle Renting Dashboard")
+    restart.button("Start over", on_click=start_over, width="stretch")
+
+    dates = data["dates"]
+    zips, budget, county, start, month = show_search_filters(locations, dates)
+
     visible = {
         code: location
         for code, location in locations.items()
@@ -358,7 +423,6 @@ def main():
     }
     regional = [visible[code] for code in (zips or visible) if code in visible]
 
-    # The map is wider than the matching result table.
     map_title, results_title = st.columns([1.4, 1], gap="medium")
     map_title.subheader("Rent map")
     results_title.subheader("Budget results" if budget is not None else "Rent by ZIP")
@@ -381,7 +445,6 @@ def main():
         except (OSError, ValueError) as error:
             st.error(f"Could not load the basemap: {error}")
         else:
-            # Pre-calculate one center point for every ZIP shape.
             centers = {
                 f["properties"]["zip"]: shape_center(f["geometry"]) for f in features
             }
@@ -403,7 +466,6 @@ def main():
         gap="small",
         key="results_card",
     ):
-        # Budget details are only needed when a budget is present.
         fits = None
         if budget is not None:
             fits = budget_months(regional, dates, month, budget)

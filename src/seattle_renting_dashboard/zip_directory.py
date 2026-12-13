@@ -19,8 +19,15 @@ BUDGET_SORTS = {
 
 # The map and the full directory use the same row format.
 def directory_rows(locations, month):
-    """Make one table row for each ZIP code."""
-    # Build the rows in the same order as the input locations.
+    """Build one directory row per ZIP for a month.
+
+    Args:
+        locations: List of records with zip, city, county, and rents.
+        month: Index of the month whose rent appears in each row.
+
+    Returns:
+        Rows with ZIP, City, County, Typical monthly rent, and Annual change.
+    """
     rows = []
     for location in locations:
         # Yearly change may be missing for short or incomplete histories.
@@ -38,7 +45,18 @@ def directory_rows(locations, month):
 
 
 def observation_rows(locations, dates, start, end, budget):
-    """Make table rows for every ZIP code and month."""
+    """List ZIP-month observations, newest month first.
+
+    Args:
+        locations: Records accepted by directory_rows().
+        dates: List of ISO dates aligned with rents.
+        start: Index in dates of the first month included.
+        end: Index in dates of the last month included.
+        budget: Maximum rent in $ or None. Missing rents stay visible.
+
+    Returns:
+        Directory rows plus ISO Month and Rent status (Missing or Available).
+    """
     # Newer months appear first in the exported table.
     rows = []
     for month in range(end, start - 1, -1):
@@ -58,24 +76,43 @@ def observation_rows(locations, dates, start, end, budget):
 
 
 def budget_months(locations, dates, end, budget):
-    """Find recent months when each ZIP code fits the budget."""
-    # The budget card looks back no more than twelve months.
+    """Find affordable observations in the last 12 months.
+
+    Args:
+        locations: List of records with zip and rents.
+        dates: List of ISO dates aligned with rents.
+        end: Index in dates of the last month included.
+        budget: Maximum rent in $.
+
+    Returns:
+        Dict mapping ZIP to (date, rent) pairs, newest first. No matches yields [].
+    """
     start = max(0, end - 11)
-    return {
-        location["zip"]: [
-            (dates[month], rent)
-            for month in range(end, start - 1, -1)
-            if (rent := location["rents"][month]) is not None and rent <= budget
-        ]
-        for location in locations
-    }
+    months = range(end, start - 1, -1)
+    fits = {}
+    for location in locations:
+        rents = location["rents"]
+        matches = []
+        for month in months:
+            rent = rents[month]
+            if rent is not None and rent <= budget:
+                matches.append((dates[month], rent))
+        fits[location["zip"]] = matches
+    return fits
 
 
 def sorted_budget_rows(locations, fits, order):
-    """Sort the budget results in the chosen order."""
-    # The menu label maps to one column and one direction.
+    """Flatten and sort the budget matches.
+
+    Args:
+        locations: List of records with zip and city.
+        fits: Dict of ZIP to (date, rent) pairs within budget.
+        order: Label from BUDGET_SORTS.
+
+    Returns:
+        List of rows with ZIP, City, Month (ISO date), and Rent ($).
+    """
     column, reverse = BUDGET_SORTS[order]
-    # Flatten each ZIP's matching months into one table.
     rows = [
         {"ZIP": location["zip"], "City": location["city"], "Month": day, "Rent": rent}
         for location in locations
@@ -85,11 +122,17 @@ def sorted_budget_rows(locations, fits, order):
 
 
 def csv_for(rows, source_url):
-    """Turn rent rows into text for a CSV download."""
-    # StringIO lets the CSV writer build text in memory.
+    """Serialize historical observations with their Zillow attribution.
+
+    Args:
+        rows: ZIP-month records returned by observation_rows().
+        source_url: Zillow data URL.
+
+    Returns:
+        CSV string with a header and source attribution on every row.
+    """
     output = io.StringIO()
     writer = csv.writer(output)
-    # The first row gives every column a clear name.
     writer.writerow(
         [
             "ZIP",
@@ -103,7 +146,6 @@ def csv_for(rows, source_url):
             "Source URL",
         ]
     )
-    # Every data row includes the required Zillow credit.
     writer.writerows(
         [
             [
@@ -124,7 +166,15 @@ def csv_for(rows, source_url):
 
 
 def show_zip_directory(locations, dates, month, budget, data):
-    """Show searchable rent data and an optional CSV download."""
+    """Render the directory filters, records, and export controls.
+
+    Args:
+        locations: Records accepted by directory_rows().
+        dates: List of ISO month-end dates.
+        month: Index in dates of the last month shown in the directory.
+        budget: Maximum rent in $ or None.
+        data: Dict with sourceUrl, sourceFile, and metric strings.
+    """
     import streamlit as st
 
     # Search and starting month sit side by side.
@@ -136,15 +186,12 @@ def show_zip_directory(locations, dates, month, budget, data):
         index=min(month, 11),
         format_func=lambda index: month_label(dates[index]),
     )
-    # Match the search text against ZIP, city, or county.
     selected = [
         item
         for item in locations
-        if not query
-        or any(query in item[field].casefold() for field in ("zip", "city", "county"))
+        if any(query in item[field].casefold() for field in ("zip", "city", "county"))
     ]
     rows = observation_rows(selected, dates, start, month, budget)
-    # Show a useful count before the full table.
     if rows:
         missing = sum(row["Rent status"] == "Missing" for row in rows)
         st.write(f"{len(rows):,} ZIP-month records · {missing:,} missing rents")
@@ -163,7 +210,6 @@ def show_zip_directory(locations, dates, month, budget, data):
             "No observations match these filters. Try another area, date range, or budget."
         )
 
-    # Keep source details close to the downloadable data.
     source_url = data["sourceUrl"]
     with st.expander("Data source and definitions"):
         st.write("Data Provided by Zillow Group")
@@ -175,8 +221,6 @@ def show_zip_directory(locations, dates, month, budget, data):
         )
         st.markdown(f"[Original Zillow Research downloads]({source_url})")
 
-    # Local users can download the filtered rows. Public pages link to Zillow.
-    # Only a local dashboard can safely create a direct CSV download.
     if rows and st.get_option("server.address") in {"127.0.0.1", "localhost", "::1"}:
         st.download_button(
             "Export CSV",

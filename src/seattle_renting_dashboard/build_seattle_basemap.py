@@ -23,7 +23,11 @@ YEAR = 2025
 
 
 def area_bounds():
-    """Find the rectangle that contains every ZIP code on the map."""
+    """Get the padded extent of the saved ZIP boundaries.
+
+    Returns:
+        (west, south, east, north) in degrees.
+    """
     # Read the ZIP shapes that the dashboard already uses.
     features = json.loads((DATA / "zcta_seattle.geojson").read_text(encoding="utf-8"))[
         "features"
@@ -40,7 +44,15 @@ def area_bounds():
 
 
 def overlaps(box, limits):
-    """Return True when two map rectangles touch or overlap."""
+    """Check whether two rectangles touch or overlap.
+
+    Args:
+        box: Feature bounds (west, south, east, north).
+        limits: Clipping bounds in the same order.
+
+    Returns:
+        bool.
+    """
     # Each check compares one side of the two rectangles.
     return (
         box[0] <= limits[2]
@@ -51,7 +63,15 @@ def overlaps(box, limits):
 
 
 def parts(geometry, kind):
-    """Return each usable shape of the requested kind."""
+    """Yield nonempty geometry components of the requested type.
+
+    Args:
+        geometry: Shapely geometry or collection.
+        kind: Geometry type string, e.g. Polygon.
+
+    Yields:
+        Matching Shapely geometries.
+    """
     # Empty shapes have nothing useful to draw.
     if geometry.is_empty:
         return
@@ -65,7 +85,14 @@ def parts(geometry, kind):
 
 
 def rounded(coordinates):
-    """Round every map coordinate to five decimal places."""
+    """Round coordinates to five decimal places.
+
+    Args:
+        coordinates: Number or nested list or tuple of numbers.
+
+    Returns:
+        Rounded number or nested lists.
+    """
     # Coordinate lists can be nested several levels deep.
     if isinstance(coordinates, (tuple, list)):
         return [rounded(item) for item in coordinates]
@@ -74,7 +101,15 @@ def rounded(coordinates):
 
 
 def feature(geometry, kind):
-    """Turn one map shape into GeoJSON data."""
+    """Encode a shape as GeoJSON with rounded coordinates.
+
+    Args:
+        geometry: Shapely geometry.
+        kind: str stored in properties.kind.
+
+    Returns:
+        GeoJSON Feature dict.
+    """
     # Shapely knows how to make the basic GeoJSON structure.
     geometry_data = mapping(geometry)
     # Shorter coordinates make the saved map much smaller.
@@ -84,7 +119,15 @@ def feature(geometry, kind):
 
 # The next two functions make roads and water small enough for a web map.
 def roads(folder, limits):
-    """Read the road files and return simple road lines for the map."""
+    """Read and simplify Census road lines.
+
+    Args:
+        folder: Path to the county road archives.
+        limits: (west, south, east, north) clipping bounds.
+
+    Yields:
+        GeoJSON LineString features for local, arterial, and highway roads.
+    """
     # Each county has its own Census road file.
     for county in COUNTIES:
         # Keep highway, arterial, and local roads in separate groups.
@@ -110,7 +153,15 @@ def roads(folder, limits):
 
 
 def water(folder, limits):
-    """Read the water files and return simple water shapes for the map."""
+    """Read and simplify Census water polygons.
+
+    Args:
+        folder: Path to the county water archives.
+        limits: (west, south, east, north) clipping bounds.
+
+    Yields:
+        GeoJSON Polygon features for water areas.
+    """
     # Each county has its own Census water file.
     for county in COUNTIES:
         with shapefile.Reader(
@@ -132,7 +183,7 @@ def water(folder, limits):
 
 
 def main():
-    """Create the compressed offline map file."""
+    """Build the compressed offline basemap from CLI arguments."""
     # Read the input folder and optional output path.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

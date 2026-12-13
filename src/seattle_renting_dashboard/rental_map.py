@@ -27,15 +27,36 @@ MAP_PANEL_HEIGHT = 480
 
 @st.cache_resource
 def load_basemap(path, modified):
-    """Read the saved roads and water from disk."""
-    # The modified value helps Streamlit refresh its cache when the file changes.
+    """Load and cache offline roads and waterways.
+
+    Args:
+        path: str or Path to gzip-compressed GeoJSON.
+        modified: File modification time in nanoseconds.
+
+    Returns:
+        GeoJSON FeatureCollection dict.
+
+    Raises:
+        OSError: File cannot be read or decompressed.
+        ValueError: Invalid JSON.
+    """
     with gzip.open(path, "rt", encoding="utf-8") as source:
         return json.load(source)
 
 
 @st.cache_data(ttl=30, show_spinner=False)
 def osm_available(tile_url, latitude, longitude, zoom):
-    """Check whether the online map is available."""
+    """Check whether an OpenStreetMap tile is available.
+
+    Args:
+        tile_url: URL template with z, x, and y placeholders.
+        latitude: Latitude in degrees.
+        longitude: Longitude in degrees.
+        zoom: int tile zoom.
+
+    Returns:
+        bool. True if the server responds with a PNG.
+    """
     # Convert the map center into one OpenStreetMap tile number.
     scale = 2**zoom
     x = int((longitude + 180) / 360 * scale)
@@ -57,8 +78,15 @@ def osm_available(tile_url, latitude, longitude, zoom):
 
 
 def basemap_style(basemap, online):
-    """Choose the colors and layers used behind the ZIP codes."""
-    # The saved roads and water share one local GeoJSON source.
+    """Build the offline style and optionally overlay online tiles.
+
+    Args:
+        basemap: GeoJSON FeatureCollection of roads and water.
+        online: bool. Add OpenStreetMap tiles.
+
+    Returns:
+        MapLibre style dict.
+    """
     source = "seattle-tiger"
     sources = {source: {"type": "geojson", "data": basemap}}
     # Each road type appears at a useful zoom level and width.
@@ -67,7 +95,6 @@ def basemap_style(basemap, online):
         ("arterial", "#9da6b2", 7, [7, 0.75, 13, 2.0]),
         ("highway", "#818d9e", 6, [6, 1.0, 13, 2.6]),
     ]
-    # Land and water form the bottom of the offline map.
     layers = [
         {"id": "land", "type": "background", "paint": {"background-color": "#f1f2f4"}},
         {
@@ -78,7 +105,6 @@ def basemap_style(basemap, online):
             "paint": {"fill-color": "#cbdfea", "fill-outline-color": "#a8c4d3"},
         },
     ]
-    # Add one styled line layer for each road type.
     for kind, color, min_zoom, widths in line_layers:
         layers.append(
             {
@@ -96,7 +122,6 @@ def basemap_style(basemap, online):
         )
     # Online tiles add street names when the internet is available.
     if online:
-        # The online map appears above the saved roads when it is available.
         sources["osm"] = {
             "type": "raster",
             "tiles": [OSM_TILES],
@@ -125,7 +150,14 @@ def basemap_style(basemap, online):
 
 # These helpers place ZIP codes on the map.
 def shape_center(geometry):
-    """Find the middle of one ZIP code shape."""
+    """Find the midpoint of a ZIP shape's bounding box.
+
+    Args:
+        geometry: GeoJSON Polygon or MultiPolygon with (lon, lat) coordinates.
+
+    Returns:
+        (latitude, longitude) in degrees.
+    """
     # A multipolygon stores several polygon lists.
     polygons = geometry["coordinates"]
     if geometry["type"] == "Polygon":
@@ -137,11 +169,18 @@ def shape_center(geometry):
 
 
 def map_view(centers, focused_zip, search_zips):
-    """Choose which part of the map should be visible."""
-    # A clicked ZIP gets the closest view.
+    """Choose where the map opens and how far it zooms in.
+
+    Args:
+        centers: Dict of ZIP to (latitude, longitude).
+        focused_zip: ZIP string or empty string.
+        search_zips: Selected ZIP strings.
+
+    Returns:
+        (latitude, longitude, zoom). A valid focused ZIP takes priority.
+    """
     if focused_zip in centers:
         return (*centers[focused_zip], 10.5)
-    # Otherwise, collect the centers of all searched ZIP codes.
     points = [centers[code] for code in search_zips if code in centers]
     if not points:
         return (*DEFAULT_VIEW, 8.25)
@@ -154,21 +193,34 @@ def map_view(centers, focused_zip, search_zips):
 
 
 def _feature_collection(features, codes):
-    """Keep only the ZIP code shapes needed for one map layer."""
-    # Plotly expects a normal GeoJSON FeatureCollection.
+    """Keep the GeoJSON features for the requested ZIPs.
+
+    Args:
+        features: List of Features with properties.zip.
+        codes: Collection of ZIP strings.
+
+    Returns:
+        GeoJSON FeatureCollection dict.
+    """
     return {
         "type": "FeatureCollection",
         "features": [
             feature
             for feature in features
-            if feature.get("properties", {}).get("zip") in codes
+            if feature["properties"]["zip"] in codes
         ],
     }
 
 
 def _rent_bounds(locations):
-    """Find the lowest and highest rent in the data."""
-    # Skip missing months when finding the color range.
+    """Find a shared color range across all months.
+
+    Args:
+        locations: Dict keyed by ZIP, with at least one nonmissing rent across the series.
+
+    Returns:
+        (min, max) in $. The range is at least $1 wide.
+    """
     history = [
         rent
         for location in locations.values()
@@ -178,6 +230,29 @@ def _rent_bounds(locations):
     low, high = min(history), max(history)
     # Plotly needs two different endpoints for a valid color range.
     return low, max(high, low + 1)
+
+
+def _region_trace(features, codes, values, colors, bounds, marker, **hover):
+    """Draw one polygon layer for selected ZIPs.
+
+    Args:
+        features: List of GeoJSON Features with properties.zip.
+        codes: ZIP strings in draw order.
+        values: Number used to color each ZIP, in the order of codes.
+        colors: Plotly colorscale.
+        bounds: (minimum, maximum) fill values.
+        marker: Plotly border and opacity settings.
+        **hover: Optional Plotly hover options.
+
+    Returns:
+        Plotly Choroplethmap trace.
+    """
+    return go.Choroplethmap(
+        geojson=_feature_collection(features, set(codes)),
+        featureidkey="properties.zip", below="", locations=codes, z=values,
+        zmin=bounds[0], zmax=bounds[1], colorscale=colors, marker=marker,
+        showscale=False, showlegend=False, **hover,
+    )
 
 
 def make_map(
@@ -193,154 +268,87 @@ def make_map(
     month,
     hotspots=False,
 ):
-    """Build either a ZIP region map or a rent hotspot map."""
-    # Start with ZIP codes that are both visible and present in the rent data.
+    """Map one month's typical rent by ZIP.
+
+    Color shows rent. Hotspot mode also uses larger dots for higher rents.
+
+    Args:
+        features: List of GeoJSON Features with properties.zip.
+        centers: Dict of ZIP to (latitude, longitude).
+        locations: Dict keyed by ZIP, with city and rents.
+        visible_zips: Collection of ZIPs to draw.
+        view: (latitude, longitude, zoom).
+        selected_zip: Focused ZIP string or empty string.
+        style: MapLibre style dict or name.
+        search_zips: Selected ZIP strings.
+        month: Index of the month whose rent is drawn on the map.
+        hotspots: bool. Use sized dots instead of filling each ZIP area.
+
+    Returns:
+        Plotly Figure. Missing rents are gray and selected ZIPs are outlined.
+    """
     zips = [code for code in centers if code in visible_zips and code in locations]
-    # These values control the first map view and highlighted borders.
     latitude, longitude, zoom = view
     highlighted = {selected_zip} if selected_zip else set(search_zips)
-    # Split known rents from missing rents so they can use different colors.
     rents = {code: locations[code]["rents"][month] for code in zips}
     available = [code for code in zips if rents[code] is not None]
     missing = [code for code in zips if rents[code] is None]
     chart = go.Figure()
     low, high = _rent_bounds(locations)
+    hover = {
+        "hovertemplate": (
+            "<b>%{customdata[0]} · %{customdata[1]}</b>"
+            "<br>%{customdata[2]} / month<extra></extra>"
+        ),
+        "hoverlabel": {
+            "bgcolor": "white", "bordercolor": HIGHLIGHT_COLOR,
+            "font": {"color": "#111827", "size": 13}, "align": "left",
+        },
+    }
 
     if hotspots:
-        # Keep a very light ZIP outline behind the hotspot dots.
-        chart.add_trace(
-            go.Choroplethmap(
-                geojson=_feature_collection(features, set(zips)),
-                featureidkey="properties.zip",
-                below="",
-                locations=zips,
-                z=[0] * len(zips),
-                zmin=0,
-                zmax=1,
-                colorscale=[
-                    [0, "rgba(255,255,255,0.10)"],
-                    [1, "rgba(255,255,255,0.10)"],
-                ],
-                marker={"line": {"color": HOTSPOT_BOUNDARY_COLOR, "width": 0.7}},
-                showscale=False,
-                hoverinfo="skip",
-                showlegend=False,
-            )
-        )
+        chart.add_trace(_region_trace(
+            features, zips, [0] * len(zips), ["rgba(255,255,255,0.10)"] * 2,
+            (0, 1), {"line": {"color": HOTSPOT_BOUNDARY_COLOR, "width": 0.7}},
+            hoverinfo="skip",
+        ))
 
-        # Missing rents use gray dots. Known rents use scaled blue dots.
-        for codes, has_rent in ((missing, False), (available, True)):
-            if not codes:
-                continue
-
-            marker = {"size": 7, "color": MISSING_COLOR, "opacity": 0.78}
-            if has_rent:
-                marker.update(
-                    size=[max(7, 13 * math.sqrt(rents[code] / 2000)) for code in codes],
-                    color=[rents[code] for code in codes],
-                    colorscale=RENT_COLORSCALE,
-                    cmin=low,
-                    cmax=high,
-                    showscale=False,
-                )
-
-            chart.add_trace(
-                go.Scattermap(
-                    lat=[centers[code][0] for code in codes],
-                    lon=[centers[code][1] for code in codes],
-                    mode="markers",
-                    marker=marker,
-                    customdata=[
-                        [code, locations[code]["city"], dollars(rents[code])]
-                        for code in codes
-                    ],
-                    hovertemplate=(
-                        "<b>%{customdata[0]} · %{customdata[1]}</b>"
-                        "<br>%{customdata[2]} / month<extra></extra>"
-                    ),
-                    hoverlabel={
-                        "bgcolor": "white",
-                        "bordercolor": HIGHLIGHT_COLOR,
-                        "font": {"color": "#111827", "size": 13},
-                        "align": "left",
-                    },
-                    showlegend=False,
-                )
-            )
-    else:
-        # Missing ZIP codes use one gray color.
-        missing_layer = {
-            "codes": missing,
-            "values": [0] * len(missing),
-            "colors": [[0, MISSING_COLOR], [1, MISSING_COLOR]],
-            "minimum": 0,
-            "maximum": 1,
+    for codes, has_rent in ((missing, False), (available, True)):
+        if not codes:
+            continue
+        values = [rents[code] for code in codes] if has_rent else [0] * len(codes)
+        colors = RENT_COLORSCALE if has_rent else [MISSING_COLOR] * 2
+        bounds = (low, high) if has_rent else (0, 1)
+        details = {
+            **hover,
+            "customdata": [[code, locations[code]["city"], dollars(rents[code])] for code in codes],
         }
-        # Known rents use the full blue rent scale.
-        rent_layer = {
-            "codes": available,
-            "values": [rents[code] for code in available],
-            "colors": RENT_COLORSCALE,
-            "minimum": low,
-            "maximum": high,
-        }
+        if hotspots:
+            marker = {
+                "size": [max(7, 13 * math.sqrt(rent / 2000)) for rent in values] if has_rent else 7,
+                "color": values if has_rent else MISSING_COLOR,
+                "colorscale": colors, "cmin": bounds[0], "cmax": bounds[1],
+                "opacity": 0.78, "showscale": False,
+            }
+            latitudes, longitudes = zip(*(centers[code] for code in codes))
+            chart.add_trace(go.Scattermap(
+                lat=latitudes, lon=longitudes, mode="markers", marker=marker,
+                showlegend=False, **details,
+            ))
+        else:
+            chart.add_trace(_region_trace(
+                features, codes, values, colors, bounds,
+                {"line": {"color": BOUNDARY_COLOR, "width": 0.65}, "opacity": 0.42},
+                **details,
+            ))
 
-        # Draw the gray layer first, followed by the colored rent layer.
-        for layer in (missing_layer, rent_layer):
-            codes = layer["codes"]
-            if codes:
-                chart.add_trace(
-                    go.Choroplethmap(
-                        geojson=_feature_collection(features, set(codes)),
-                        featureidkey="properties.zip",
-                        below="",
-                        locations=codes,
-                        z=layer["values"],
-                        zmin=layer["minimum"],
-                        zmax=layer["maximum"],
-                        colorscale=layer["colors"],
-                        showscale=False,
-                        marker={
-                            "line": {"color": BOUNDARY_COLOR, "width": 0.65},
-                            "opacity": 0.42,
-                        },
-                        customdata=[
-                            [code, locations[code]["city"], dollars(rents[code])]
-                            for code in codes
-                        ],
-                        hovertemplate=(
-                            "<b>%{customdata[0]} · %{customdata[1]}</b>"
-                            "<br>%{customdata[2]} / month<extra></extra>"
-                        ),
-                        hoverlabel={
-                            "bgcolor": "white",
-                            "bordercolor": HIGHLIGHT_COLOR,
-                            "font": {"color": "#111827", "size": 13},
-                            "align": "left",
-                        },
-                        showlegend=False,
-                    )
-                )
-
-    # A second map layer adds a blue border around chosen ZIP codes.
     outlined = [code for code in zips if code in highlighted]
     if outlined:
-        chart.add_trace(
-            go.Choroplethmap(
-                geojson=_feature_collection(features, set(outlined)),
-                featureidkey="properties.zip",
-                below="",
-                locations=outlined,
-                z=[0] * len(outlined),
-                zmin=0,
-                zmax=1,
-                colorscale=[[0, "rgba(11,77,219,0.05)"], [1, "rgba(11,77,219,0.05)"]],
-                marker={"line": {"color": HIGHLIGHT_COLOR, "width": 2}},
-                showscale=False,
-                hoverinfo="skip",
-                showlegend=False,
-            )
-        )
+        chart.add_trace(_region_trace(
+            features, outlined, [0] * len(outlined), ["rgba(11,77,219,0.05)"] * 2,
+            (0, 1), {"line": {"color": HIGHLIGHT_COLOR, "width": 2}},
+            hoverinfo="skip",
+        ))
     # Keep map controls simple and preserve the view across small updates.
     chart.update_layout(
         map={
@@ -361,7 +369,11 @@ def make_map(
 
 # These functions connect the map to the rest of the page.
 def choose_on_map(locations):
-    """Remember the ZIP code clicked on the map."""
+    """Save the ZIP from the latest map selection in session state.
+
+    Args:
+        locations: Dict keyed by valid ZIP strings.
+    """
     # Streamlit stores the most recent selected map points in session state.
     points = st.session_state.rent_map.selection.points
     if not points:
@@ -386,17 +398,26 @@ def show_rental_map(
     offline,
     hotspots,
 ):
-    """Show the interactive ZIP code rent map."""
-    # Search choices decide the center and zoom level.
+    """Render the interactive rent map and legend in Streamlit.
+
+    Args:
+        locations: Dict keyed by ZIP, with city and rents.
+        features: List of GeoJSON Features with properties.zip.
+        centers: Dict of ZIP to (latitude, longitude).
+        visible_zips: ZIPs to draw.
+        month: Index of the month whose rent is drawn on the map.
+        basemap: Offline roads and water as a GeoJSON FeatureCollection.
+        search_zips: Selected ZIP strings.
+        offline: bool. Disable online tiles.
+        hotspots: bool. Draw rent markers.
+    """
     focus = st.session_state.focused_zip
     view = map_view(centers, focus, search_zips)
     latitude, longitude, zoom = view
-    # Use online street tiles only when the user and network allow them.
     online = not offline and osm_available(
         OSM_TILES, latitude, longitude, round(zoom + 1)
     )
     style = basemap_style(basemap, online)
-    # Build the Plotly figure from the current filters and month.
     chart = make_map(
         features,
         centers,
@@ -409,7 +430,6 @@ def show_rental_map(
         month=month,
         hotspots=hotspots,
     )
-    # A click updates focused_zip through choose_on_map.
     st.plotly_chart(
         chart,
         key="rent_map",
@@ -419,7 +439,6 @@ def show_rental_map(
         alt="Greater Seattle rents shown as ZIP regions or hotspot dots.",
         config={"displaylogo": False, "scrollZoom": False, "showLink": False},
     )
-    # The short legend explains both color and missing data.
     explanation = (
         "Larger, darker hotspots indicate higher rent. Light lines show ZIP boundaries."
         if hotspots
@@ -434,7 +453,6 @@ def show_rental_map(
         st.caption(explanation)
         return
 
-    # Build a small CSS gradient that matches the Plotly color scale.
     gradient = ", ".join(RENT_COLORSCALE)
     rent_low, rent_high = _rent_bounds(locations)
     low, high = dollars(rent_low), dollars(rent_high)

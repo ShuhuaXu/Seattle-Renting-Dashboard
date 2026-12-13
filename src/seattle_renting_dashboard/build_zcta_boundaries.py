@@ -17,7 +17,18 @@ CENSUS_LAYER = "https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/
 
 
 def fetch_boundaries(zip_codes):
-    """Download the border shape for each requested ZIP code."""
+    """Fetch simplified ZIP boundaries from Census TIGERweb.
+
+    Args:
+        zip_codes: Nonempty collection of five-digit strings.
+
+    Returns:
+        GeoJSON FeatureCollection keyed by properties.zip. Missing shapes are omitted.
+
+    Raises:
+        ValueError: Invalid ZIPs or incomplete Census response.
+        OSError: Census request failed.
+    """
     # Stop early when any ZIP code is missing or malformed.
     if not zip_codes or any(not re.fullmatch(r"[0-9]{5}", code) for code in zip_codes):
         raise ValueError("Expected a nonempty list of five-digit ZIP codes")
@@ -67,7 +78,7 @@ def fetch_boundaries(zip_codes):
 
 
 def main():
-    """Save all needed ZIP code borders to one file."""
+    """Save Census ZIP boundaries for the rent dataset to GeoJSON."""
     # Read the rent file path and the output path.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rents", type=Path, default=DATA / "zori_seattle.json")
@@ -82,7 +93,8 @@ def main():
     # An empty result usually means the Census request changed or failed.
     if not mapped:
         parser.error("The Census layer returned no matching ZIP boundaries.")
-    if missing := sorted(zip_codes - mapped):
+    missing = sorted(zip_codes - mapped)
+    if missing:
         print(f"No Census polygon for: {', '.join(missing)}")
     # Save compact JSON because map files can be large.
     args.output.write_text(
