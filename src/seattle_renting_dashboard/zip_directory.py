@@ -17,7 +17,6 @@ BUDGET_SORTS = {
 }
 
 
-# The map and the full directory use the same row format.
 def directory_rows(locations, month):
     """Build one directory row per ZIP for a month.
 
@@ -30,7 +29,7 @@ def directory_rows(locations, month):
     """
     rows = []
     for location in locations:
-        # Yearly change may be missing for short or incomplete histories.
+        # Leave the yearly change blank if there is no year-over-year comparison.
         change = annual_change(location["rents"], month)
         rows.append(
             {
@@ -57,12 +56,12 @@ def observation_rows(locations, dates, start, end, budget):
     Returns:
         Directory rows plus ISO Month and Rent status (Missing or Available).
     """
-    # Newer months appear first in the exported table.
+    # List the selected months from newest to oldest.
     rows = []
     for month in range(end, start - 1, -1):
         for row in directory_rows(locations, month):
             rent = row["Typical monthly rent"]
-            # Missing rents stay visible, but known rents above budget do not.
+            # Keep unknown rents visible. Hide known rents above the budget.
             if budget is not None and rent is not None and rent > budget:
                 continue
             rows.append(
@@ -87,6 +86,7 @@ def budget_months(locations, dates, end, budget):
     Returns:
         Dict mapping ZIP to (date, rent) pairs, newest first. No matches yields [].
     """
+    # Count the selected month and up to 11 earlier months.
     start = max(0, end - 11)
     months = range(end, start - 1, -1)
     fits = {}
@@ -95,6 +95,7 @@ def budget_months(locations, dates, end, budget):
         matches = []
         for month in months:
             rent = rents[month]
+            # Only known rents can count as within budget.
             if rent is not None and rent <= budget:
                 matches.append((dates[month], rent))
         fits[location["zip"]] = matches
@@ -112,6 +113,7 @@ def sorted_budget_rows(locations, fits, order):
     Returns:
         List of rows with ZIP, City, Month (ISO date), and Rent ($).
     """
+    # The menu option selects both the sort column and direction.
     column, reverse = BUDGET_SORTS[order]
     rows = [
         {"ZIP": location["zip"], "City": location["city"], "Month": day, "Rent": rent}
@@ -124,6 +126,9 @@ def sorted_budget_rows(locations, fits, order):
 def csv_for(rows, source_url):
     """Serialize historical observations with their Zillow attribution.
 
+    Write one row per ZIP and month. Missing rents are blank, and the rent
+    status and Zillow source stay with each record.
+
     Args:
         rows: ZIP-month records returned by observation_rows().
         source_url: Zillow data URL.
@@ -131,8 +136,10 @@ def csv_for(rows, source_url):
     Returns:
         CSV string with a header and source attribution on every row.
     """
+    # Build the CSV in memory for the download button.
     output = io.StringIO()
     writer = csv.writer(output)
+    # Name the export columns before writing the rent records.
     writer.writerow(
         [
             "ZIP",
@@ -146,6 +153,7 @@ def csv_for(rows, source_url):
             "Source URL",
         ]
     )
+    # Put the Zillow credit on every row so it stays with the data when filtered.
     writer.writerows(
         [
             [
@@ -168,6 +176,10 @@ def csv_for(rows, source_url):
 def show_zip_directory(locations, dates, month, budget, data):
     """Render the directory filters, records, and export controls.
 
+    Search by ZIP, city, or county and choose the first month to show.
+    Keep missing rents visible. Localhost offers a CSV of the filtered rows;
+    other deployments link to Zillow.
+
     Args:
         locations: Records accepted by directory_rows().
         dates: List of ISO month-end dates.
@@ -177,20 +189,23 @@ def show_zip_directory(locations, dates, month, budget, data):
     """
     import streamlit as st
 
-    # Search and starting month sit side by side.
+    # Let the user search for an area and pick the first month to include.
     search_column, date_column = st.columns(2)
     query = search_column.text_input("Search ZIP, city, or county").strip().casefold()
+    # Default to the selected month and up to 11 earlier months.
     start = date_column.selectbox(
         "From month",
         range(month, -1, -1),
         index=min(month, 11),
         format_func=lambda index: month_label(dates[index]),
     )
+    # Match any part of the ZIP, city, or county without case sensitivity.
     selected = [
         item
         for item in locations
         if any(query in item[field].casefold() for field in ("zip", "city", "county"))
     ]
+    # Show matching months and count records with missing rent.
     rows = observation_rows(selected, dates, start, month, budget)
     if rows:
         missing = sum(row["Rent status"] == "Missing" for row in rows)
@@ -210,6 +225,7 @@ def show_zip_directory(locations, dates, month, budget, data):
             "No observations match these filters. Try another area, date range, or budget."
         )
 
+    # Show the data source and explain the rent metrics.
     source_url = data["sourceUrl"]
     with st.expander("Data source and definitions"):
         st.write("Data Provided by Zillow Group")
@@ -221,6 +237,7 @@ def show_zip_directory(locations, dates, month, budget, data):
         )
         st.markdown(f"[Original Zillow Research downloads]({source_url})")
 
+    # Offer CSV on localhost. Other deployments link to the source data.
     if rows and st.get_option("server.address") in {"127.0.0.1", "localhost", "::1"}:
         st.download_button(
             "Export CSV",

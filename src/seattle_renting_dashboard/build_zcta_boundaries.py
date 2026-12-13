@@ -19,6 +19,9 @@ CENSUS_LAYER = "https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/
 def fetch_boundaries(zip_codes):
     """Fetch simplified ZIP boundaries from Census TIGERweb.
 
+    Request up to 50 ZIPs at a time. Keep polygons and multipolygons, rename
+    the Census GEOID to properties.zip, and return features sorted by ZIP.
+
     Args:
         zip_codes: Nonempty collection of five-digit strings.
 
@@ -29,16 +32,16 @@ def fetch_boundaries(zip_codes):
         ValueError: Invalid ZIPs or incomplete Census response.
         OSError: Census request failed.
     """
-    # Stop early when any ZIP code is missing or malformed.
+    # Check ZIP strings before sending them to Census.
     if not zip_codes or any(not re.fullmatch(r"[0-9]{5}", code) for code in zip_codes):
         raise ValueError("Expected a nonempty list of five-digit ZIP codes")
 
-    # A dictionary prevents the same ZIP from being saved twice.
+    # Collect the returned boundaries by ZIP to avoid duplicate shapes.
     features = {}
-    # Small groups keep each web request short and reliable.
+    # Send each distinct ZIP once, in batches of up to 50.
     codes = sorted(set(zip_codes))
     for start in range(0, len(codes), 50):
-        # The Census service accepts a short SQL-style ZIP list.
+        # Request simplified boundaries in longitude and latitude.
         batch = codes[start : start + 50]
         quoted = ", ".join(f"'{code}'" for code in batch)
         params = urlencode(
@@ -58,9 +61,9 @@ def fetch_boundaries(zip_codes):
             raise ValueError(
                 f"Incomplete Census response: {payload.get('error', 'transfer limit exceeded')}"
             )
+        # Save each returned ZIP polygon under the code used by the map.
         for feature in payload["features"]:
             code = feature["properties"]["GEOID"]
-            # Only polygon shapes can draw a ZIP area on the map.
             if feature["geometry"] and feature["geometry"]["type"] in {
                 "Polygon",
                 "MultiPolygon",
@@ -78,7 +81,11 @@ def fetch_boundaries(zip_codes):
 
 
 def main():
-    """Save Census ZIP boundaries for the rent dataset to GeoJSON."""
+    """Save Census ZIP boundaries for the rent dataset to GeoJSON.
+
+    Read ZIPs from --rents and write their shapes to --output. Print ZIPs
+    without a Census polygon. Exit with an error if no shapes match.
+    """
     # Read the rent file path and the output path.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rents", type=Path, default=DATA / "zori_seattle.json")
@@ -90,9 +97,10 @@ def main():
     zip_codes = {location["zip"] for location in rents["locations"]}
     boundaries = fetch_boundaries(zip_codes)
     mapped = {feature["properties"]["zip"] for feature in boundaries["features"]}
-    # An empty result usually means the Census request changed or failed.
+    # Stop before writing if no ZIP shapes matched.
     if not mapped:
         parser.error("The Census layer returned no matching ZIP boundaries.")
+    # Report ZIPs that the map cannot draw.
     missing = sorted(zip_codes - mapped)
     if missing:
         print(f"No Census polygon for: {', '.join(missing)}")

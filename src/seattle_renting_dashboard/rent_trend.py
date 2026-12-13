@@ -131,6 +131,9 @@ def index_rent_trend(trend):
 def plot_rent_trend(trend, zip_code, indexed=False):
     """Plot one ZIP's rent by month. Missing rents leave gaps.
 
+    The x-axis shows months. The y-axis shows rent in $ or an index that
+    starts at 100 for the first recorded rent.
+
     Args:
         trend: Sequence of (ISO date, rent in $ or None) pairs.
         zip_code: ZIP string for the chart title.
@@ -177,6 +180,7 @@ def annual_change(rents, month):
     Returns:
         float, e.g. 10.0 for +10%, or None if data is missing or the prior rent is zero.
     """
+    # A year-over-year change needs rents in both months and a nonzero prior rent.
     if month < 12 or rents[month] is None or not rents[month - 12]:
         return None
     return (rents[month] / rents[month - 12] - 1) * 100
@@ -201,12 +205,15 @@ def make_trend(locations, dates, selected_zips, month, span, metric):
     Returns:
         Plotly Figure. Missing values leave gaps. Lines with no values are omitted.
     """
+    # Build a shared date window for all lines.
     figure = go.Figure()
+    # Include the selected end month in the date window.
     stop = month + 1
     start = max(0, stop - span)
     chart_dates = dates[start:stop]
     indexed = metric == "Indexed (100)"
     is_yoy = metric in {MONTHLY_YOY, "Annual change (%)"}
+    # Turn each ZIP's monthly rents into the values for one line.
     for zip_code in selected_zips:
         location = locations[zip_code]
         rents = location["rents"]
@@ -230,6 +237,7 @@ def make_trend(locations, dates, selected_zips, month, span, metric):
                 connectgaps=False,
             )
         )
+    # Format the y-axis as dollars, percentages, or index values.
     figure.update_layout(
         height=370,
         margin={"l": 12, "r": 16, "t": 36, "b": 12},
@@ -259,9 +267,11 @@ def snapshot_comparison(locations, selected_zips, month):
         Rows with ZIP, city, monthly rent, monthly difference, and annualized
         difference (12 × rounded monthly difference). Missing rents stay None.
     """
+    # Use the lowest known rent among the selected ZIPs as the comparison price.
     selected_rents = [(code, locations[code]["rents"][month]) for code in selected_zips]
     cheapest = min((rent for _, rent in selected_rents if rent is not None), default=None)
 
+    # Show the monthly gap and what it adds up to over 12 months.
     rows = []
     for code, rent in selected_rents:
         difference = None if rent is None else round(rent - cheapest, 2)
@@ -294,6 +304,10 @@ def show_metric_info():
 def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
     """Render the trends and selected-ZIP comparison.
 
+    With ZIPs selected, draw one line per ZIP and show a comparison table.
+    Otherwise, plot the median of available ZIP rents for each month. On the
+    dollar chart, a dashed line shows the budget when one is set.
+
     Args:
         regional: List of ZIP records with zip, city, and rents.
         dates: List of ISO month-end dates.
@@ -304,6 +318,7 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
     """
     import streamlit as st
 
+    # Let the user choose what the trend chart measures.
     heading, metric_control = st.columns([1, 1], vertical_alignment="center")
     with heading.container(horizontal=True, vertical_alignment="center", gap="small"):
         st.subheader("Rent trends", width="content")
@@ -313,6 +328,7 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
         ["Rent ($)", MONTHLY_YOY, "Indexed (100)"],
         label_visibility="collapsed",
     )
+    # Draw separate lines for selected ZIPs or one line for the regional median.
     if compare_zips:
         locations = {location["zip"]: location for location in regional}
     else:
@@ -325,6 +341,7 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
             {"median": {"label": "Median ZIP rent", "rents": rents}} if rents else {}
         )
 
+    # Plot through the latest month and mark the selected month if it differs.
     end = len(dates) - 1
     chart = make_trend(locations, dates, locations, end, end - start + 1, metric)
     if chart.data:
@@ -342,6 +359,7 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
     else:
         st.info("No observations are available for this metric and date range.")
 
+    # Show the comparison table only for explicitly selected ZIPs.
     if not compare_zips or not locations:
         return
     with st.expander("Rent comparison"):
@@ -361,7 +379,12 @@ def show_rent_trends(regional, dates, start, month, budget, *, compare_zips):
 
 
 def main():
-    """Save a ZIP's rent chart as HTML using CLI arguments."""
+    """Save a ZIP's rent chart as HTML using CLI arguments.
+
+    Use --months to choose the history length, --indexed to start at 100,
+    and --output to set the HTML path.
+    """
+    # Read the ZIP, time range, and output options for the standalone chart.
     parser = argparse.ArgumentParser()
     parser.add_argument("zip_code", help="Five-digit ZIP code, e.g. 98105")
     parser.add_argument("--months", type=int, default=12)

@@ -8,3 +8,5 @@ build/
 .coverage.*
 htmlcov/
 coverage.xml
+
+data/Zip_zori_uc_sfrcondomfr_sm_month.numbers

@@ -109,3 +109,14 @@ We drafted pytest cases, and used AI to verify our ideas will cover most cases i
 Based on our initial implementation of the python functions, AI assisted us to format and implement html code because we think implementing python functions is more important than display them in html. 
 
 During the process of designing the dashboard, we made specialized designs for trends, Maps, sorting order, search format, and display format. These UI design parts were independently completed by the team members, while only the code implementation part was debugged and improved with the help of AI
+
+
+## Use of generative AI
+
+We used generative AI as a coding assistant to reorganize the Streamlit application into feature modules, implement parts of the rental comparison and research workflows, add reproducible data-conversion code, and edit documentation such as the README. We provided the ideas and feedback that AI used to draft the user stories and use cases. We also used AI to help process geospatial data for the maps, build and debug Plotly visualizations in Streamlit, and convert source data to JSON.
+
+We drafted pytest cases and used AI to assess how well they covered the project’s intended behavior and suggest scenarios we might have missed. We reviewed the test code and assertions ourselves to confirm that they checked the expected behavior. We checked the resulting changes by running pytest and rebuilding the processed datasets from their source files.
+
+Based on our initial implementation of the Python functions, AI helped us write and format HTML and CSS in Streamlit because we wanted to get the core functionality working before focusing on how it was displayed.
+
+During the process of designing the dashboard, we made our own design choices for trend charts, maps, sorting order, search controls, and results layout. We designed these parts of the interface ourselves and used AI to help debug and improve the code that implemented them. We also reviewed the application code and docstrings ourselves to check that the implementation followed our designs and that the docstrings explained each function’s purpose, inputs, and outputs clearly enough for a teammate to write tests.

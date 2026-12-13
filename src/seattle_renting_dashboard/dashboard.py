@@ -36,7 +36,11 @@ BRAND_BLUE = "#0b4ddb"
 
 
 def inject_styles():
-    """Apply the dashboard's Streamlit styles."""
+    """Apply the dashboard's Streamlit styles.
+
+    Styles the welcome form, search controls, map, results, and trend cards.
+    Primary buttons share the same blue.
+    """
     # Streamlit accepts CSS through a small HTML block.
     st.html(f"""
     <style>
@@ -121,6 +125,7 @@ def initial_preferences(locations):
     Args:
         locations: Dict keyed by valid ZIP strings.
     """
+    # Restore known ZIPs from the URL without repeating a ZIP.
     requested_zips = st.query_params.get_all("zip")
     valid_zips = (code for code in requested_zips if code in locations)
     zips = list(dict.fromkeys(valid_zips))
@@ -145,6 +150,7 @@ def save_search(zips, budget):
         zips: list[str] in selection order.
         budget: int in $ or None.
     """
+    # Update the URL only when the ZIPs or budget change.
     budget_value = str(budget) if budget is not None else ""
     if (
         st.query_params.get("setup") != "1"
@@ -216,6 +222,9 @@ def budget_picker(key):
 def welcome(locations, source_url):
     """Render the welcome form and save the search on submit.
 
+    View results uses the form values. Browse all clears the ZIPs and budget.
+    Both buttons save the search in the URL and open the dashboard.
+
     Args:
         locations: ZIP records for zip_picker().
         source_url: Zillow attribution URL.
@@ -239,6 +248,7 @@ def welcome(locations, source_url):
     if not (submit or browse_all):
         return
 
+    # Browse all opens the map without a ZIP or budget filter.
     if browse_all:
         zips, budget = [], None
     st.session_state.setup_done = True
@@ -285,6 +295,9 @@ def show_budget_summary(regional, selected_zips, dates, month, budget, fits):
 def show_budget_results(regional, month, budget, fits):
     """Render the monthly rent snapshot or sortable budget results.
 
+    Without a budget, show one rent per ZIP for the selected month. With a
+    budget, show one row per matching ZIP and month, with a sort menu.
+
     Args:
         regional: List of records with zip, city, and rents.
         month: Index of the month whose rent appears in the table.
@@ -325,6 +338,7 @@ def show_budget_results(regional, month, budget, fits):
         }
         empty_message = "No months within budget for this search."
 
+    # Show a message when there are no rows to display.
     if not rows:
         st.info(empty_message)
         return
@@ -351,6 +365,9 @@ def show_budget_results(regional, month, budget, fits):
 def show_search_filters(locations, dates):
     """Render the filters and save the search in the URL.
 
+    The time range sets the first month on the trend chart and limits the
+    month slider. The slider picks the month shown on the map.
+
     Args:
         locations: Dict keyed by ZIP, with city and county in each record.
         dates: List of ISO month-end dates, oldest first.
@@ -371,6 +388,7 @@ def show_search_filters(locations, dates):
         )
         save_search(zips, budget)
 
+        # Use the chosen time range to set the earliest month on the slider.
         periods = {"1Y": 12, "3Y": 36, "5Y": 60, "All": len(dates)}
         period = st.segmented_control(
             "Time range",
@@ -391,7 +409,12 @@ def show_search_filters(locations, dates):
 
 
 def main():
-    """Render the welcome page or the dashboard for the current session."""
+    """Render the welcome page or the dashboard for the current session.
+
+    Load rent data and ZIP boundaries, then restore any search from the URL.
+    Show the welcome form on first visit. Otherwise, share the search filters
+    across the map, budget results, trends, and ZIP directory.
+    """
     # Page settings must be set before drawing other Streamlit elements.
     st.set_page_config(page_title="Seattle Renting Dashboard", layout="wide")
     inject_styles()
@@ -403,12 +426,14 @@ def main():
         st.error(f"Could not load the dashboard data: {error}")
         return
 
+    # Load the saved search before choosing the welcome page or results.
     locations = {item["zip"]: item for item in data["locations"]}
     initial_preferences(locations)
     if not st.session_state.setup_done:
         welcome(locations, data["sourceUrl"])
         return
 
+    # Put Start over beside the dashboard title.
     title, restart = st.columns([5, 1], vertical_alignment="center")
     title.title("Seattle Renting Dashboard")
     restart.button("Start over", on_click=start_over, width="stretch")
@@ -416,6 +441,7 @@ def main():
     dates = data["dates"]
     zips, budget, county, start, month = show_search_filters(locations, dates)
 
+    # Limit the map to the selected county and the results to the selected ZIPs.
     visible = {
         code: location
         for code, location in locations.items()
@@ -423,10 +449,12 @@ def main():
     }
     regional = [visible[code] for code in (zips or visible) if code in visible]
 
+    # Place the map and rent results side by side.
     map_title, results_title = st.columns([1.4, 1], gap="medium")
     map_title.subheader("Rent map")
     results_title.subheader("Budget results" if budget is not None else "Rent by ZIP")
 
+    # Render the map and budget results in separate columns.
     map_column, results_column = st.columns([1.4, 1], gap="medium")
     map_controls_height = 44
     with map_column.container(gap=None, key="map_card"):
@@ -460,6 +488,7 @@ def main():
                 hotspots=hotspots,
             )
 
+    # Keep the results beside the map and scroll the table when needed.
     with results_column.container(
         height=map_controls_height + MAP_PANEL_HEIGHT,
         border=False,
@@ -476,8 +505,10 @@ def main():
     with st.container(key="trends_card"):
         show_rent_trends(regional, dates, start, month, budget, compare_zips=bool(zips))
 
+    # Put detailed rent records and CSV export below the charts.
     with st.expander("ZIP data and CSV"):
         show_zip_directory(regional, dates, month, budget, data)
+    # Credit the rent and map data at the bottom of the dashboard.
     st.caption(f"[Data Provided by Zillow Group]({data['sourceUrl']})")
     st.caption(
         f"U.S. Census TIGER/Line streets and water · [2020 U.S. Census ZIP boundaries]({CENSUS_URL})"

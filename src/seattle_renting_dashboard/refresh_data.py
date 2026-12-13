@@ -47,6 +47,8 @@ def numbers_text(value):
 def read_numbers(source):
     """Find the Zillow table in an Apple Numbers workbook.
 
+    Use the first table whose header contains all required Zillow columns.
+
     Args:
         source: Path to the workbook.
 
@@ -64,6 +66,7 @@ def read_numbers(source):
             "Install numbers-parser to read .numbers files."
         ) from error
 
+    # Find the workbook table by its Zillow column names.
     required_fields = set(REQUIRED_FIELDS)
     tables = (table for sheet in Document(source).sheets for table in sheet.tables)
     for table in tables:
@@ -111,6 +114,7 @@ def _parse_rent(value):
     Returns:
         float such as 1850.24, or None for blank or invalid text.
     """
+    # Treat blank and nonnumeric cells as missing rent.
     try:
         return round(float((value or "").strip()), 2)
     except ValueError:
@@ -119,6 +123,9 @@ def _parse_rent(value):
 
 def convert_rents(source):
     """Convert Zillow rows to Greater Seattle rent data.
+
+    Keep Washington ZIPs in the Seattle metro and sort the monthly columns.
+    Preserve blank or invalid rents as None and skip ZIPs with no usable rent.
 
     Args:
         source: Path to a Zillow CSV or Numbers file.
@@ -131,6 +138,7 @@ def convert_rents(source):
         RentSourceError: Missing required columns, dates, or usable Seattle records.
         ValueError: Nonnumeric region ID in a matching row.
     """
+    # Check the location and date columns before reading any rent values.
     rows = read_source(source)
     fields = next(rows, [])
     missing = [field for field in REQUIRED_FIELDS if field not in fields]
@@ -140,6 +148,7 @@ def convert_rents(source):
     if not dates:
         raise RentSourceError("Could not find any monthly date columns.")
 
+    # Keep Seattle-area ZIPs with at least one recorded rent.
     items = []
     for values in rows:
         row = dict(zip(fields, values))
@@ -159,6 +168,7 @@ def convert_rents(source):
             "regionId": int(row.get("RegionID") or 0),
             "rents": rents,
         })
+    # Stop before writing the dashboard file if no ZIPs match.
     if not items:
         raise RentSourceError("No Greater Seattle ZIP codes with values found.")
     items.sort(key=lambda item: (item["city"], item["zip"]))
@@ -176,6 +186,9 @@ def convert_rents(source):
 def main(source=None, root=None):
     """Convert the source and save data/zori_seattle.json.
 
+    Check that the filename identifies the single-family and condo series.
+    Convert the data before writing the JSON and print the ZIP and month counts.
+
     Args:
         source: str or Path. Defaults to the CLI argument.
         root: str or Path. Defaults to the project root.
@@ -183,6 +196,7 @@ def main(source=None, root=None):
     Raises:
         SystemExit: Invalid CLI arguments or rejected data source.
     """
+    # Use the caller's source path or read it from the command line.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=pathlib.Path)
     source = parser.parse_args().source if source is None else pathlib.Path(source)

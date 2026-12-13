@@ -28,11 +28,10 @@ def area_bounds():
     Returns:
         (west, south, east, north) in degrees.
     """
-    # Read the ZIP shapes that the dashboard already uses.
+    # Use the ZIP boundaries to decide how much of the basemap to keep.
     features = json.loads((DATA / "zcta_seattle.geojson").read_text(encoding="utf-8"))[
         "features"
     ]
-    # Find the outside edge of every ZIP shape.
     bounds = [shape(feature["geometry"]).bounds for feature in features]
     # Add a small margin so roads do not stop at the ZIP border.
     return (
@@ -53,7 +52,7 @@ def overlaps(box, limits):
     Returns:
         bool.
     """
-    # Each check compares one side of the two rectangles.
+    # Touching edges count as overlap.
     return (
         box[0] <= limits[2]
         and box[2] >= limits[0]
@@ -72,10 +71,9 @@ def parts(geometry, kind):
     Yields:
         Matching Shapely geometries.
     """
-    # Empty shapes have nothing useful to draw.
+    # Skip empty shapes and look inside collections for matching parts.
     if geometry.is_empty:
         return
-    # A matching shape can be returned right away.
     if geometry.geom_type == kind:
         yield geometry
     elif hasattr(geometry, "geoms"):
@@ -93,10 +91,9 @@ def rounded(coordinates):
     Returns:
         Rounded number or nested lists.
     """
-    # Coordinate lists can be nested several levels deep.
+    # Keep the shape of the coordinate lists while rounding each number.
     if isinstance(coordinates, (tuple, list)):
         return [rounded(item) for item in coordinates]
-    # The final value is one longitude or latitude number.
     return round(coordinates, 5)
 
 
@@ -110,7 +107,7 @@ def feature(geometry, kind):
     Returns:
         GeoJSON Feature dict.
     """
-    # Shapely knows how to make the basic GeoJSON structure.
+    # Keep the GeoJSON geometry and round its coordinates to save space.
     geometry_data = mapping(geometry)
     # Shorter coordinates make the saved map much smaller.
     geometry_data["coordinates"] = rounded(geometry_data["coordinates"])
@@ -121,6 +118,9 @@ def feature(geometry, kind):
 def roads(folder, limits):
     """Read and simplify Census road lines.
 
+    Keep highways, arterials, and named local roads. Clip them to the map
+    bounds, then merge and simplify lines by road type within each county.
+
     Args:
         folder: Path to the county road archives.
         limits: (west, south, east, north) clipping bounds.
@@ -128,24 +128,22 @@ def roads(folder, limits):
     Yields:
         GeoJSON LineString features for local, arterial, and highway roads.
     """
-    # Each county has its own Census road file.
     for county in COUNTIES:
-        # Keep highway, arterial, and local roads in separate groups.
+        # Group each county's road segments by how they appear on the map.
         lines = defaultdict(list)
         with shapefile.Reader(str(folder / f"tl_{YEAR}_{county}_roads.zip")) as dataset:
             for row in dataset.iterShapeRecords(fields=["MTFCC", "FULLNAME"]):
                 kind = ROAD_TYPES.get(row.record["MTFCC"])
-                # Ignore road types that the dashboard does not draw.
+                # Keep highways, arterials, and named local roads.
                 if not kind or (kind == "local" and not row.record["FULLNAME"].strip()):
                     continue
-                # Ignore roads that are outside the Seattle map.
                 if not overlaps(row.shape.bbox, limits):
                     continue
                 # Cut long roads at the edge of the map.
                 geometry = clip_by_rect(shape(row.shape.__geo_interface__), *limits)
                 lines[kind].extend(parts(geometry, "LineString"))
         for kind, segments in sorted(lines.items()):
-            # Join nearby pieces before making the lines simpler.
+            # Merge connected segments before simplifying the lines.
             merged = linemerge(MultiLineString(segments))
             simplified = merged.simplify(0.00012, preserve_topology=False)
             for line in parts(simplified, "LineString"):
@@ -155,6 +153,9 @@ def roads(folder, limits):
 def water(folder, limits):
     """Read and simplify Census water polygons.
 
+    Repair, clip, and simplify water shapes. Skip polygons below the minimum
+    area before or after clipping.
+
     Args:
         folder: Path to the county water archives.
         limits: (west, south, east, north) clipping bounds.
@@ -162,17 +163,15 @@ def water(folder, limits):
     Yields:
         GeoJSON Polygon features for water areas.
     """
-    # Each county has its own Census water file.
     for county in COUNTIES:
         with shapefile.Reader(
             str(folder / f"tl_{YEAR}_{county}_areawater.zip")
         ) as dataset:
             for record in dataset.iterShapes():
-                # Skip water that is outside the visible map.
+                # Keep water within the map bounds and drop very small polygons.
                 if not overlaps(record.bbox, limits):
                     continue
                 geometry = shape(record.__geo_interface__)
-                # Tiny ponds add file size but are hard to see.
                 if geometry.area < 0.000012:
                     continue
                 # Repair, crop, and simplify each useful water shape.
@@ -183,7 +182,11 @@ def water(folder, limits):
 
 
 def main():
-    """Build the compressed offline basemap from CLI arguments."""
+    """Build the compressed offline basemap from CLI arguments.
+
+    Read the Census ZIP archives from the input folder, clip roads and water
+    to the dashboard's ZIP bounds, then write one gzip-compressed GeoJSON file.
+    """
     # Read the input folder and optional output path.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -195,7 +198,7 @@ def main():
         "--output", type=Path, default=DATA / "seattle_basemap.geojson.gz"
     )
     args = parser.parse_args()
-    # Build one GeoJSON list containing water first and roads second.
+    # Combine water and roads in the offline map file.
     limits = area_bounds()
     collection = {
         "type": "FeatureCollection",
