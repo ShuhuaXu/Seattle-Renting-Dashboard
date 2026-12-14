@@ -4,10 +4,10 @@
 
 | Team member | Contributions |
 | --- | --- |
-| Shuhua Xu | Set up the project structure and contributed to the user stories and component design. Developed the rent-trend and comparison features, refactored the dashboard into Python modules, and refined the rent map and budget-results interface. Added data-conversion scripts, pytest coverage, and Ruff linting to GitHub Actions. |
-| Donald Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, improved the interactive map views, and contributed data-refresh tests. |
-| Jiwei Zheng | Developed the initial web dashboard, including its interactive map, rent-trend visualization, and CSV output. Updated the use cases and other design documents, contributed tests and environment configuration, and created and maintained the README. |
-| Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent-data refresh workflow. |
+| Shuhua Xu | Set up the project structure and contributed to the user stories and component design. Developed the rent-trend and comparison features, refactored the dashboard into Python modules, and refined the rent map and budget-results interface. Added data-conversion scripts and Ruff linting to GitHub Actions. Reviewed the source code in `src`. |
+| Donald Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, improved the interactive map views, and contributed data-refresh tests. Reviewed the test code. |
+| Jiwei Zheng | Developed the initial web dashboard, including its interactive map, rent-trend visualization, and CSV output. Updated the use cases and other design documents, contributed tests and environment configuration, and created and maintained the README. Set up pytest coverage. |
+| Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent-data refresh workflow. Reviewed the test code. |
 
 ## Project contribution statement
 
@@ -30,11 +30,13 @@
 
 ## Use of generative AI
 
+We drafted the user stories ourselves and used AI to extract use cases from them. The team independently made the design choices for the trend charts, maps, sorting order, search controls, comparison features, and results layout.
+
 We used OpenAI Codex as a coding assistant during development. It helped us reorganize the Streamlit application into feature modules, debug and improve portions of the rental-comparison workflow, process geospatial data, build Plotly visualizations, convert source data to JSON, and edit documentation such as the README.
 
-We first drafted the pytest cases and expected behavior, then used AI to check whether the proposed cases covered the main workflows and edge cases. We reviewed the resulting tests and assertions ourselves, ran the complete pytest suite, and rebuilt processed datasets from their source files to verify the results.
+We first drafted the pytest cases and expected behavior, then used AI to check whether the proposed cases covered the main workflows and edge cases.
 
-The team independently created the user stories and made the design choices for the trend charts, maps, sorting order, search controls, comparison features, and results layout. After we implemented the core Python functions, AI helped format portions of the Streamlit HTML/CSS and debug the code that implemented those designs. We reviewed the application code and docstrings ourselves to confirm that the implementation matched our design and that each function's purpose, inputs, and outputs were understandable to another team member.
+We reviewed the resulting tests and assertions ourselves, ran the complete pytest suite, and rebuilt processed datasets from their source files to verify the results. We reviewed the application code and docstrings ourselves to confirm that the implementation matched our design and that each function's purpose, inputs, and outputs were understandable to another team member.
 
 ## Overview
 
@@ -94,4 +96,35 @@ The map shows typical rents for the selected month. The default regional view co
   <img src="examples/step4.png" alt="Seattle-area rent map with ZIP regions, hotspot controls, a rent scale, and the Offline map switch" width="600">
 </p>
 
+### Rent trends and comparison
 
+The chart shows the selected ZIPs or the median across matching ZIPs. Choose monthly rent, year-over-year change, or relative change indexed to 100. The screenshot shows Seattle and Bellevue's monthly rents with the $3,000 budget marked by a dashed line.
+
+<p align="center">
+  <img src="examples/step5.png" alt="Monthly rent trends for Seattle and Bellevue with a dashed $3,000 budget line" width="600">
+</p>
+
+Below the chart, expand **Rent comparison** to see each selected ZIP's rent for the selected month. The differences are measured against the lowest available rent among those ZIPs. The annualized difference is the monthly difference multiplied by 12.
+
+### ZIP data and CSV
+
+Filter ZIP-month records across a date range and identify missing rents. When you run the dashboard on localhost, you can export filtered results as a CSV with Zillow attribution. Other deployments link to Zillow’s original data.
+
+## Data and reproducibility
+
+- **Rent estimates** use the ZIP-level Zillow Observed Rent Index (ZORI) series for single-family homes and condos. The processed snapshot in `data/zori_seattle.json` covers January 2015 through September 2026. Values describe typical area rents. Missing rents are shown in gray on the map, excluded from budget results, and shown as gaps in trend lines. The ZIP directory marks missing observations. Data Provided by Zillow Group. [Zillow Research data](https://www.zillow.com/research/data/)
+- **ZIP boundaries** in `data/zcta_seattle.geojson` are simplified 2020 Census ZIP Code Tabulation Areas, which approximate postal ZIP areas. [Census TIGERweb layer](https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/tigerWMS_Census2020/MapServer/84)
+- **Offline basemap** in `data/seattle_basemap.geojson.gz` contains roads and water for King, Pierce, and Snohomish counties. [Census TIGER/Line roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/) and [area hydrography](https://www2.census.gov/geo/tiger/TIGER2025/AREAWATER/)
+
+## Tests and coverage
+
+Install the development dependencies and run the tests from the repository root:
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+Each run reports package coverage and uncovered line numbers in the terminal and creates an HTML report at `htmlcov/index.html`. Open that file in your browser to inspect coverage by file and line. GitHub Actions uses the same coverage settings when running the tests.
+
+For an existing Conda environment, install the new dependency with `conda install -c conda-forge pytest-cov` before running the tests.
