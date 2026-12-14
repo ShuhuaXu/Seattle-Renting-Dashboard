@@ -32,7 +32,7 @@
 
 We drafted the user stories ourselves and used AI to extract use cases from them. The team independently made the design choices for the trend charts, maps, sorting order, search controls, comparison features, and results layout.
 
-We used OpenAI Codex as a coding assistant during development. It helped us reorganize the Streamlit application into feature modules, debug and improve portions of the rental-comparison workflow, process geospatial data, build Plotly visualizations, convert source data to JSON, and edit documentation such as the README.
+We implemented the core Python functions and designed the dashboard’s interface and interactions. We then used OpenAI Codex to help reorganize the Streamlit application into feature modules, debug and improve parts of the rental-comparison workflow, process geospatial data for the maps, build Plotly visualizations, convert source data to JSON, and format parts of the Streamlit interface using HTML and CSS. We also used it to help edit the README.
 
 We first drafted the pytest cases and expected behavior, then used AI to check whether the proposed cases covered the main workflows and edge cases.
 
