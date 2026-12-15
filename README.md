@@ -7,7 +7,7 @@
 | Shuhua Xu | Set up the project structure and contributed to the user stories and component design. Developed the rent-trend and comparison features, refactored the dashboard into Python modules, and refined the rent map and budget-results interface. Added data-conversion scripts and Ruff linting to GitHub Actions. Reviewed the source code in `src`. |
 | Donald Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, improved the interactive map views, and contributed data-refresh tests. Reviewed the test code. |
 | Jiwei Zheng | Developed the initial web dashboard, including its interactive map, rent-trend visualization, and CSV output. Updated the use cases and other design documents, contributed tests and environment configuration, and created and maintained the README. Set up pytest coverage. |
-| Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent-data refresh workflow. Reviewed the test code. |
+| Xiyu Xie | Contributed the initial Python package and environment configuration. Wrote and revised tests for the rent-data refresh workflow. Reviewed the code in test files. Reviewed test docstrings.|
 
 ## Project contribution statement
 
