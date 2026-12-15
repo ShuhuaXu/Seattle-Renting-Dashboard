@@ -15,16 +15,8 @@ DATES = [f"2025-{month:02d}-28" for month in range(1, 13)] + ["2026-01-31"]
 def locations():
     """Return two small ZIP code rent histories."""
     return {
-        "98103": {
-            "zip": "98103",
-            "city": "Seattle",
-            "rents": [1000 + 10 * i for i in range(13)],
-        },
-        "98004": {
-            "zip": "98004",
-            "city": "Bellevue",
-            "rents": [1200 + 5 * i for i in range(13)],
-        },
+        "98103": {"zip": "98103", "city": "Seattle", "rents": [1000 + 10 * i for i in range(13)],},
+        "98004": {"zip": "98004", "city": "Bellevue", "rents": [1200 + 5 * i for i in range(13)],},
     }
 
 
@@ -46,8 +38,7 @@ def test_get_rent_trend_returns_the_requested_months():
     """A ZIP history should contain only the requested recent months."""
     data = {"dates": DATES, "locations": list(locations().values())}
     assert rent_trend.get_rent_trend(data, "98103", 2) == [
-        (DATES[-2], 1110),
-        (DATES[-1], 1120),
+        (DATES[-2], 1110), (DATES[-1], 1120),
     ]
 
 

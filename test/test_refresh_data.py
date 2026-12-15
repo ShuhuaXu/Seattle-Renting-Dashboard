@@ -54,7 +54,7 @@ def run_refresh(tmp_path, rows):
 # Check that refresh creates the JSON consumed by the Python dashboard.
 def test_json_created_smoke(tmp_path):
     """
-    Verify json created smoke.
+    Check that the refresh script creates the dashboard JSON file.
 
     author: flora3330
     reviewer: jzhengnb
@@ -69,7 +69,7 @@ def test_json_created_smoke(tmp_path):
 
 def test_rounding_county_and_sort_one_shot(tmp_path):
     """
-    Verify rounding county and sort one shot.
+    Check rent rounding, county cleanup, and city sorting.
 
     author: flora3330
     reviewer: jzhengnb
@@ -97,7 +97,7 @@ def test_rounding_county_and_sort_one_shot(tmp_path):
 
 def test_invalid_input_rejected_edge(tmp_path):
     """
-    Verify invalid input rejected edge.
+    Check that the script rejects input without Seattle-area ZIP codes.
 
     author: flora3330
     reviewer: jzhengnb
@@ -114,13 +114,13 @@ def test_invalid_input_rejected_edge(tmp_path):
 
 def test_short_zip_padded_pattern(tmp_path):
     """
-    Verify short zip padded pattern.
+    Check that ZIP codes are padded to five digits.
 
     author: flora3330
     reviewer: jzhengnb
     category: pattern test
     """
-    # Check that every ZIP is 5 digits, including a ZIP with leading zeros.
+
     rows = [make_row(zip_code="501"), make_row(zip_code="98105")]
     result, payload = run_refresh(tmp_path, rows)
     assert result.returncode == 0, result.stderr

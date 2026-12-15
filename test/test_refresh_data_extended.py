@@ -10,22 +10,13 @@ import pytest
 
 from seattle_renting_dashboard import refresh_data
 
-HEADER = [
-    "RegionID",
-    "RegionName",
-    "State",
-    "City",
-    "Metro",
-    "CountyName",
-    "2026-01-31",
-    "2026-02-28",
-]
+HEADER = [ "RegionID","RegionName","State","City",
+          "Metro","CountyName", "2026-01-31", "2026-02-28",]
 
 
 def sample_row(**changes):
     """Return one small Zillow row that tests can adjust."""
-    row = {
-        "RegionID": "1",
+    row = {"RegionID": "1",
         "RegionName": "98103",
         "State": "WA",
         "City": "Seattle",
@@ -58,7 +49,7 @@ def write_csv(path, rows, header=HEADER):
     ],
 )
 def test_numbers_text_makes_plain_strings(value, expected):
-    """Each spreadsheet value should become predictable text."""
+    """Check that different values are converted to strings correctly."""
     assert refresh_data.numbers_text(value) == expected
 
 
@@ -69,11 +60,11 @@ def test_read_numbers_finds_the_zillow_table(monkeypatch):
         """Provide rows in the same shape as numbers-parser."""
 
         def __init__(self, rows):
-            """Remember rows returned by this fake table."""
+            """Store the rows for the reader to use."""
             self.rows = rows
 
         def iter_rows(self, values_only=True):
-            """Return the saved rows."""
+            """Return the table rows."""
             return iter(self.rows)
 
     tables = [FakeTable([["Other"]]), FakeTable([HEADER, list(sample_row().values())])]

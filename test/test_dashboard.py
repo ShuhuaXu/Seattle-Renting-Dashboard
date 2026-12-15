@@ -33,10 +33,10 @@ class QueryParams(dict):
 
 
 class Block:
-    """Act as a small Streamlit page for unit tests."""
+    """Acts as a small Streamlit page for unit tests."""
 
     def __init__(self):
-        """Prepare lists that remember page output."""
+        """Set up lists to store page output."""
         self.html_messages = []
         self.markdown_messages = []
         self.frames = []
@@ -69,16 +69,17 @@ class Block:
         return tuple(self for _ in range(count))
 
     def html(self, message):
-        """Remember page styles or HTML."""
+        """Store HTML added to the page."""
         self.html_messages.append(message)
 
     def markdown(self, message):
-        """Remember page text."""
+        """Store Markdown text added to the page."""
         self.markdown_messages.append(message)
 
     def dataframe(self, frame, **kwargs):
-        """Remember a displayed table."""
+        """Store a table displayed on the page."""
         self.frames.append(frame)
+
 
     def form_submit_button(self, *args, **kwargs):
         """Leave test forms unsubmitted."""
