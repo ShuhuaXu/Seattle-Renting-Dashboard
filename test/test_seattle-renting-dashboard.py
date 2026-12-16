@@ -95,7 +95,7 @@ def test_rent_values(tmp_path):
 
 def test_invalid_zillow_filename(tmp_path, capsys):
     """
-    Verify missing month.
+    Verify invalid filename.
 
     author: jzhengnb
     reviewer: flora3330
