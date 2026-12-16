@@ -3,11 +3,11 @@ Tests for the Greater Seattle Zillow CSV refresh script.
 
 """
 import csv
+import importlib.util
 import json
 import shutil
 import subprocess
 import sys
-import importlib.util
 from pathlib import Path
 
 import pytest
