@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from seattle_renting_dashboard import refresh_data
 
 # given test examples
@@ -66,12 +68,11 @@ def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric Re
     source = tmp_path / NAME
     source.write_text(HEADER + bad_row, encoding="utf-8")
 
-    try:
-        refresh_data.main(source, tmp_path)  #make sure only error can make correct output
-    except ValueError as error:  #pass or not pass
-        assert str(error) == "invalid literal for int() with base 10: 'bad'"
-    else:
-        raise AssertionError("Expected a ValueError for an invalid RegionID")
+    with pytest.raises(
+        ValueError,
+        match=r"^invalid literal for int\(\) with base 10: 'bad'$",
+    ):
+        refresh_data.main(source, tmp_path)
 
     assert not (tmp_path / "data").exists()  # iditrnify is incorrect
 
