@@ -7,6 +7,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from seattle_renting_dashboard import refresh_data
+
 METRO = "Seattle-Tacoma-Bellevue, WA"
 COLUMNS = ["RegionID", "RegionName", "State", "City", "Metro", "CountyName",
            "2026-08-31", "2026-09-30"]
@@ -95,21 +99,40 @@ def test_rounding_county_and_sort_one_shot(tmp_path):
     assert [loc["county"] for loc in payload["locations"]] == ["King", "King"]
 
 
-def test_invalid_input_rejected_edge(tmp_path):
+
+METRO = "Seattle-Tacoma-Bellevue, WA"
+HEADER = "RegionID,RegionName,State,City,Metro,CountyName,2026-08-31,2026-09-30\n"
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        "",  # header only, zero data rows
+        f'1,98105,WA,Seattle,"{METRO}",King County,,\n',  # all rents blank
+        f'1,98105,WA,Seattle,"{METRO}",King County,abc,n/a\n',  # all rents non-numeric
+    ],
+    ids=["no_rows", "all_blank", "all_non_numeric"],
+)
+def test_empty_dataset_raises_edge(tmp_path, monkeypatch, capsys, rows):
     """
-    Check that the script rejects input without Seattle-area ZIP codes.
+    Check that a dataset with no usable rent values makes the script exit.
 
     author: flora3330
     reviewer: jzhengnb
     category: edge test
     """
-    # Check that a CSV with no Seattle-area rows exits with an error.
-    result, payload = run_refresh(
-        tmp_path, [make_row(state="OR", metro="Portland, OR")]
-    )
-    assert result.returncode != 0
-    assert "No Greater Seattle ZIP codes" in result.stderr
-    assert payload is None
+    source = tmp_path / "Zip_zori_uc_sfrcondomfr_sm_month.csv"
+    source.write_text(HEADER + rows, encoding="utf-8")
+    monkeypatch.setattr(refresh_data, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["refresh_data.py", str(source)])
+
+    with pytest.raises(SystemExit) as exc_info:
+        refresh_data.main()
+
+    assert exc_info.value.args[0] == 2
+    assert "No Greater Seattle ZIP codes" in capsys.readouterr().err
+    assert not (tmp_path / "data").exists()  
+
 
 
 def test_short_zip_padded_pattern(tmp_path):
