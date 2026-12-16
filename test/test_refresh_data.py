@@ -95,21 +95,23 @@ def test_rounding_county_and_sort_one_shot(tmp_path):
     assert [loc["county"] for loc in payload["locations"]] == ["King", "King"]
 
 
-def test_invalid_input_rejected_edge(tmp_path):
+def test_boundary_zip_and_values_edge(tmp_path):
     """
-    Check that the script rejects input without Seattle-area ZIP codes.
+    Check boundary inputs: short ZIP, blank and non-numeric rents.
 
     author: flora3330
     reviewer: jzhengnb
     category: edge test
     """
-    # Check that a CSV with no Seattle-area rows exits with an error.
-    result, payload = run_refresh(
-        tmp_path, [make_row(state="OR", metro="Portland, OR")]
-    )
-    assert result.returncode != 0
-    assert "No Greater Seattle ZIP codes" in result.stderr
-    assert payload is None
+    rows = [
+        make_row(zip_code="501", aug="", sep="abc"),   # ZIP too short, null value, not a number
+        make_row(zip_code="98105", aug="0", sep="2250"),  # rent is 0
+    ]
+    result, payload = run_refresh(tmp_path, rows)
+    assert result.returncode == 0, result.stderr
+    zips = {loc["zip"]: loc["rents"] for loc in payload["locations"]}
+    assert "00501" not in zips          # should discard row 1
+    assert zips["98105"] == [0.0, 2250.0]
 
 
 def test_short_zip_padded_pattern(tmp_path):
