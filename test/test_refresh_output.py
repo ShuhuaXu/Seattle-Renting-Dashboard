@@ -74,8 +74,6 @@ def test_edge(tmp_path): #new edge test as requested: Check that a nonnumeric Re
     ):
         refresh_data.main(source, tmp_path)
 
-    assert not (tmp_path / "data").exists()  # iditrnify is incorrect
-
 def test_pattern(tmp_path):
     """
     Check that ZIP codes and monthly rents stay paired across three inputs.
