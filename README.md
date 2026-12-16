@@ -38,6 +38,8 @@ We first drafted the pytest cases and expected behavior, then used AI to check w
 
 We reviewed the resulting tests and assertions ourselves, ran the complete pytest suite, and rebuilt processed datasets from their source files to verify the results. We reviewed the application code and docstrings ourselves to confirm that the implementation matched our design and that each function's purpose, inputs, and outputs were understandable to another team member.
 
+In addition to the basic pytest tests, we have had AI supplement and incorporate other test codes, such as UI stability, data reading, comment checking, etc. These codes are strictly classified and manually verified one by one, enhancing the stability of the entire software
+
 ## Overview
 
 Seattle Renting Dashboard is a Python and Streamlit application for exploring Greater Seattle rents by ZIP code. It serves prospective renters comparing neighborhoods and budgets, current renters tracking rent changes, and students or analysts studying the regional rental market. The dashboard covers ZIP codes in King, Pierce, and Snohomish counties and uses Plotly for interactive maps and charts.
