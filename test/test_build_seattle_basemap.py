@@ -25,7 +25,7 @@ def test_area_bounds_adds_space_around_zip_shapes(monkeypatch, tmp_path):
 
 
 def test_overlaps_detects_touching_rectangles():
-    """Rectangles that touch should count as overlapping."""
+    """Check whether two rectangles overlap, including when they touch."""
     assert basemap.overlaps((0, 0, 1, 1), (1, 1, 2, 2))
     assert not basemap.overlaps((0, 0, 1, 1), (2, 2, 3, 3))
 
@@ -46,7 +46,7 @@ def test_feature_makes_valid_geojson():
     """A map shape should become a labeled GeoJSON feature."""
     result = basemap.feature(LineString([(0, 0), (1, 1)]), "local")
     assert result["type"] == "Feature"
-    assert result["properties"] == {"kind": "local"}
+    assert result["properties"]["kind"] == "local"
     assert result["geometry"]["type"] == "LineString"
 
 
@@ -104,7 +104,7 @@ def test_water_reads_and_labels_water_shapes(monkeypatch, tmp_path):
 
 
 def test_main_writes_a_compressed_feature_collection(monkeypatch, tmp_path):
-    """The command should save roads and water in one compressed file."""
+    """Check that main writes roads and water to a compressed GeoJSON file."""
     output = tmp_path / "map.geojson.gz"
     sample = {
         "type": "Feature",

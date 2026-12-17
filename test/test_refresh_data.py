@@ -7,6 +7,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from seattle_renting_dashboard import refresh_data
+
 METRO = "Seattle-Tacoma-Bellevue, WA"
 COLUMNS = ["RegionID", "RegionName", "State", "City", "Metro", "CountyName",
            "2026-08-31", "2026-09-30"]
@@ -54,7 +58,7 @@ def run_refresh(tmp_path, rows):
 # Check that refresh creates the JSON consumed by the Python dashboard.
 def test_json_created_smoke(tmp_path):
     """
-    Verify json created smoke.
+    Check that the refresh script creates the dashboard JSON file.
 
     author: flora3330
     reviewer: jzhengnb
@@ -69,7 +73,7 @@ def test_json_created_smoke(tmp_path):
 
 def test_rounding_county_and_sort_one_shot(tmp_path):
     """
-    Verify rounding county and sort one shot.
+    Check rent rounding, county cleanup, and city sorting.
 
     author: flora3330
     reviewer: jzhengnb
@@ -95,32 +99,51 @@ def test_rounding_county_and_sort_one_shot(tmp_path):
     assert [loc["county"] for loc in payload["locations"]] == ["King", "King"]
 
 
-def test_invalid_input_rejected_edge(tmp_path):
+
+METRO = "Seattle-Tacoma-Bellevue, WA"
+HEADER = "RegionID,RegionName,State,City,Metro,CountyName,2026-08-31,2026-09-30\n"
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        "",  # header only, zero data rows
+        f'1,98105,WA,Seattle,"{METRO}",King County,,\n',  # all rents blank
+        f'1,98105,WA,Seattle,"{METRO}",King County,abc,n/a\n',  # all rents non-numeric
+    ],
+    ids=["no_rows", "all_blank", "all_non_numeric"],
+)
+def test_empty_dataset_raises_edge(tmp_path, monkeypatch, capsys, rows):
     """
-    Verify invalid input rejected edge.
+    Check that a dataset with no usable rent values makes the script exit.
 
     author: flora3330
     reviewer: jzhengnb
     category: edge test
     """
-    # Check that a CSV with no Seattle-area rows exits with an error.
-    result, payload = run_refresh(
-        tmp_path, [make_row(state="OR", metro="Portland, OR")]
-    )
-    assert result.returncode != 0
-    assert "No Greater Seattle ZIP codes" in result.stderr
-    assert payload is None
+    source = tmp_path / "Zip_zori_uc_sfrcondomfr_sm_month.csv"
+    source.write_text(HEADER + rows, encoding="utf-8")
+    monkeypatch.setattr(refresh_data, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["refresh_data.py", str(source)])
+
+    with pytest.raises(SystemExit) as exc_info:
+        refresh_data.main()
+
+    assert exc_info.value.args[0] == 2
+    assert "No Greater Seattle ZIP codes" in capsys.readouterr().err
+    assert not (tmp_path / "data").exists()  
+
 
 
 def test_short_zip_padded_pattern(tmp_path):
     """
-    Verify short zip padded pattern.
+    Check that ZIP codes are padded to five digits.
 
     author: flora3330
     reviewer: jzhengnb
     category: pattern test
     """
-    # Check that every ZIP is 5 digits, including a ZIP with leading zeros.
+
     rows = [make_row(zip_code="501"), make_row(zip_code="98105")]
     result, payload = run_refresh(tmp_path, rows)
     assert result.returncode == 0, result.stderr

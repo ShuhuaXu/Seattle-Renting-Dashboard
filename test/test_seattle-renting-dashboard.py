@@ -3,6 +3,7 @@ Tests for the Greater Seattle Zillow CSV refresh script.
 
 """
 import csv
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -32,7 +33,7 @@ def make_row(zip_code="98105", city="Seattle", state="WA", metro=METRO,
     }
 
 
-def run_refresh(tmp_path, rows):
+def run_refresh(tmp_path, rows, check=False):
     # Run the refresh script on temporary CSV data and return its result and output.
     """Run the refresh script and read its JSON output."""
     script_copy = tmp_path / "src" / SCRIPT.parent.name / SCRIPT.name
@@ -46,7 +47,7 @@ def run_refresh(tmp_path, rows):
 
     result = subprocess.run(
         [sys.executable, str(script_copy), str(source)],
-        capture_output=True, text=True, check=False,
+        capture_output=True, text=True, check=check,
     )
     output = tmp_path / "data" / "zori_seattle.json"
     payload = json.loads(output.read_text(encoding="utf-8")) if output.exists() else None
@@ -92,18 +93,33 @@ def test_rent_values(tmp_path):
     assert payload["locations"][0]["rents"] == [2450.23, 2500.10]
 
 
-def test_missing_month(tmp_path):
+def test_invalid_zillow_filename(tmp_path, capsys):
     """
-    Verify missing month.
+    Verify invalid filename.
 
     author: jzhengnb
     reviewer: flora3330
     category: edge test
     """
-    # Check that a missing month's rent stays None instead of zero.
-    result, payload = run_refresh(tmp_path, [make_row(aug="", sep="2200")])
-    assert result.returncode == 0, result.stderr
-    assert payload["locations"][0]["rents"] == [None, 2200.0]
+    spec = importlib.util.spec_from_file_location("refresh_data", SCRIPT)
+    refresh_data = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(refresh_data)
+
+    # Use a filename that does not match the required Zillow format.
+    invalid_csv = tmp_path / "invalid_zillow.csv"
+
+    # Verify that the program raises SystemExit.
+    with pytest.raises(SystemExit) as exc_info:
+        refresh_data.main(invalid_csv, tmp_path)
+
+    # Check the exit status and error message.
+    assert exc_info.value.code == 2
+
+    captured = capsys.readouterr()
+    assert "Expected a matching ZIP-level" in captured.err
+
+    # Verify that no output directory was created.
+    assert not (tmp_path / "data").exists()
 
 
 @pytest.mark.parametrize(

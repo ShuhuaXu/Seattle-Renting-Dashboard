@@ -7,7 +7,7 @@
 | Shuhua Xu | Set up the project structure and contributed to the user stories and component design. Developed the rent-trend and comparison features, refactored the dashboard into Python modules, and refined the rent map and budget-results interface. Added data-conversion scripts and Ruff linting to GitHub Actions. Reviewed the source code in `src`. |
 | Donald Jiahua Luo | Migrated the dashboard to Python and Streamlit, implemented the ZIP map and offline basemap, improved the interactive map views, and contributed data-refresh tests. Reviewed the test code. |
 | Jiwei Zheng | Developed the initial web dashboard, including its interactive map, rent-trend visualization, and CSV output. Updated the use cases and other design documents, contributed tests and environment configuration, and created and maintained the README. Set up pytest coverage. |
-| Xiyu Xie | Contributed the initial Python package configuration and wrote and revised tests for the rent-data refresh workflow. Reviewed the test code. |
+| Xiyu Xie | Contributed the initial Python package and environment configuration. Wrote and revised tests for the rent-data refresh workflow. Reviewed the code in test files. Reviewed test docstrings.|
 
 ## Project contribution statement
 
@@ -37,6 +37,8 @@ We implemented the core Python functions and designed the dashboard’s interfac
 We first drafted the pytest cases and expected behavior, then used AI to check whether the proposed cases covered the main workflows and edge cases.
 
 We reviewed the resulting tests and assertions ourselves, ran the complete pytest suite, and rebuilt processed datasets from their source files to verify the results. We reviewed the application code and docstrings ourselves to confirm that the implementation matched our design and that each function's purpose, inputs, and outputs were understandable to another team member.
+
+In addition to the basic pytest tests, we have had AI supplement and incorporate other test codes, such as UI stability, data reading, comment checking, etc. These codes are strictly classified and manually verified one by one, enhancing the stability of the entire software
 
 ## Overview
 

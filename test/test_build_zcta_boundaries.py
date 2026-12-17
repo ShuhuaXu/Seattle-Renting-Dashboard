@@ -9,27 +9,26 @@ from seattle_renting_dashboard import build_zcta_boundaries as boundaries
 
 
 class FakeResponse:
-    """Act as a web response that contains JSON data."""
-
+    """A fake response object for testing JSON downloads."""
     def __init__(self, payload):
-        """Encode a Python value as a JSON response body."""
+        """Store the payload as encoded JSON."""
         self.payload = json.dumps(payload).encode()
 
     def __enter__(self):
-        """Open the fake web response."""
+        """Return the fake response."""
         return self
 
     def __exit__(self, *args):
-        """Close the fake web response."""
+        """Finish using the fake response."""
         return False
 
     def read(self):
-        """Return the encoded response body."""
+        """Return the response data."""
         return self.payload
 
 
 def test_fetch_boundaries_downloads_and_sorts_shapes(monkeypatch):
-    """Downloaded ZIP borders should be saved in ZIP code order."""
+    """Check that downloaded ZIP boundaries are sorted by ZIP code."""
     payload = {
         "features": [
             {
@@ -42,10 +41,13 @@ def test_fetch_boundaries_downloads_and_sorts_shapes(monkeypatch):
             },
         ]
     }
+
     monkeypatch.setattr(
         boundaries, "urlopen", lambda url, timeout: FakeResponse(payload)
     )
+
     result = boundaries.fetch_boundaries(["98103", "98004"])
+
     assert [item["properties"]["zip"] for item in result["features"]] == [
         "98004",
         "98103",
@@ -60,7 +62,7 @@ def test_fetch_boundaries_rejects_bad_zip_codes(codes):
 
 
 def test_main_reads_rents_and_writes_boundaries(monkeypatch, tmp_path):
-    """The command should save borders for ZIP codes in the rent file."""
+    """Check that main saves boundaries for ZIP codes in the rent file."""
     rents = tmp_path / "rents.json"
     output = tmp_path / "boundaries.json"
     rents.write_text(json.dumps({"locations": [{"zip": "98103"}]}), encoding="utf-8")

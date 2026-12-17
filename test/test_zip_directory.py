@@ -18,11 +18,8 @@ LOCATIONS = [
 def test_directory_rows_make_one_row_per_zip():
     """The directory should show location details and yearly change."""
     locations = [
-        {
-            "zip": "98103",
-            "city": "Seattle",
-            "county": "King",
-            "rents": [2000] * 12 + [2200],
+        { 
+            "zip": "98103","city": "Seattle","county": "King","rents": [2000] * 12 + [2200],
         }
     ]
     rows = zip_directory.directory_rows(locations, 12)
@@ -48,8 +45,7 @@ def test_budget_months_returns_recent_matches():
 def test_sorted_budget_rows_follow_the_requested_order():
     """Budget results should sort by the label chosen on the page."""
     fits = {
-        "98103": [("2026-01-31", 2200)],
-        "98004": [("2026-01-31", 3000)],
+        "98103": [("2026-01-31", 2200)], "98004": [("2026-01-31", 3000)],
     }
     rows = zip_directory.sorted_budget_rows(LOCATIONS, fits, "Rent · high to low")
     assert [row["Rent"] for row in rows] == [3000, 2200]
@@ -88,9 +84,7 @@ def test_show_zip_directory_draws_and_downloads_rows(monkeypatch):
     )
     monkeypatch.setitem(sys.modules, "streamlit", fake)
     data = {
-        "sourceUrl": "https://example.com",
-        "metric": "ZORI",
-        "sourceFile": "rents.csv",
+        "sourceUrl": "https://example.com","metric": "ZORI", "sourceFile": "rents.csv",
     }
     zip_directory.show_zip_directory(LOCATIONS, DATES, 1, None, data)
     assert len(downloads) == 1

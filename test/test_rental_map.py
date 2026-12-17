@@ -9,18 +9,12 @@ import pytest
 from seattle_renting_dashboard import rental_map
 
 FEATURES = [
-    {
-        "type": "Feature",
+    { "type": "Feature",
         "properties": {"zip": "98103"},
-        "geometry": {
-            "type": "Polygon",
+        "geometry": { "type": "Polygon",
             "coordinates": [
-                [
-                    [-122.4, 47.6],
-                    [-122.3, 47.6],
-                    [-122.3, 47.7],
-                    [-122.4, 47.7],
-                    [-122.4, 47.6],
+                [[-122.4, 47.6], [-122.3, 47.6],[-122.3, 47.7],
+                 [-122.4, 47.7], [-122.4, 47.6],
                 ]
             ],
         },
@@ -31,12 +25,8 @@ FEATURES = [
         "geometry": {
             "type": "Polygon",
             "coordinates": [
-                [
-                    [-122.2, 47.6],
-                    [-122.1, 47.6],
-                    [-122.1, 47.7],
-                    [-122.2, 47.7],
-                    [-122.2, 47.6],
+                [[-122.2, 47.6],[-122.1, 47.6],[-122.1, 47.7],
+                 [-122.2, 47.7],[-122.2, 47.6],
                 ]
             ],
         },
@@ -62,7 +52,7 @@ class TileResponse:
         return self
 
     def __exit__(self, *args):
-        """Close the fake web response."""
+        """Leave exceptions unsuppressed."""
         return False
 
 
@@ -122,16 +112,9 @@ def test_make_map_builds_hoverable_zip_areas():
     }
     style = {"version": 8, "sources": {}, "layers": []}
     figure = rental_map.make_map(
-        FEATURES,
-        centers,
-        sample_locations(),
-        set(centers),
-        (47.65, -122.25, 9),
-        "",
-        style,
-        {"98103"},
-        month=1,
-    )
+        FEATURES,centers,sample_locations(), set(centers),(47.65, -122.25, 9),
+        "",style, {"98103"},month=1,)
+    
     assert all(trace.type == "choroplethmap" for trace in figure.data)
     assert set(figure.data[0].locations) == {"98103", "98004"}
     assert "/ month" in figure.data[0].hovertemplate
@@ -147,16 +130,8 @@ def test_make_map_uses_gray_for_missing_rent():
     style = {"version": 8, "sources": {}, "layers": []}
 
     figure = rental_map.make_map(
-        FEATURES,
-        centers,
-        sample_locations(),
-        set(centers),
-        (47.65, -122.25, 9),
-        "",
-        style,
-        set(),
-        month=0,
-    )
+        FEATURES,centers,sample_locations(),set(centers),(47.65, -122.25, 9),
+        "",style,set(),month=0,)
 
     missing_trace = figure.data[0]
     assert list(missing_trace.locations) == ["98004"]
@@ -172,17 +147,8 @@ def test_make_map_can_show_hotspots_over_light_boundaries():
     style = {"version": 8, "sources": {}, "layers": []}
 
     figure = rental_map.make_map(
-        FEATURES,
-        centers,
-        sample_locations(),
-        set(centers),
-        (47.65, -122.25, 9),
-        "",
-        style,
-        set(),
-        month=1,
-        hotspots=True,
-    )
+        FEATURES,centers,sample_locations(), set(centers),(47.65, -122.25, 9),
+        "",style,set(),month=1,hotspots=True,)
 
     assert figure.data[0].type == "choroplethmap"
     assert figure.data[0].marker.line.color == rental_map.HOTSPOT_BOUNDARY_COLOR
@@ -221,15 +187,8 @@ def test_show_rental_map_sends_a_figure_to_streamlit(monkeypatch):
     monkeypatch.setattr(rental_map, "st", fake_streamlit)
     monkeypatch.setattr(rental_map, "osm_available", lambda *args: False)
     rental_map.show_rental_map(
-        sample_locations(),
-        FEATURES,
-        centers,
-        set(centers),
-        1,
-        {"type": "FeatureCollection", "features": []},
-        [],
-        offline=True,
-        hotspots=False,
+        sample_locations(),FEATURES,centers,set(centers),1,
+        {"type": "FeatureCollection", "features": []},[], offline=True, hotspots=False,
     )
     assert len(charts) == 1
     assert "Monthly rent scale" in html[0]
